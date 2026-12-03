@@ -54,6 +54,7 @@ also load a whole instance, from its folder, a ZIP or a public git repository
 | `submitUrl` | – | where people report a missing event ("Termin melden"): a form or a `mailto:` link |
 | `issuesUrl` | – | the instance's own issue tracker for wrong events, missing sources or places |
 | `fetchTimeoutMinutes` | `5` | time limit of a whole fetch run; the sources run one after another, so raise it for many or paced (`requestDelaySeconds`) sources |
+| `userAgentContact` | `baseUrl` | URL or `mailto:` address added to the [User-Agent](?page=sources#user-agent-and-robotstxt) of every source request, so site operators can see which instance fetches |
 
 The About page always links the openLitfass issue tracker for problems with
 the software. `issuesUrl` adds the instance's tracker for problems with its
@@ -97,6 +98,7 @@ type-specific ones in [Source types](?page=source-types).
 | `maxRequests` | all but `wcs` | request limit for `forEach`, default `20` |
 | `timeoutSeconds` | all | time limit of the source, default `20`, at most `180`; per request with `requestDelaySeconds` |
 | `requestDelaySeconds` | all but `wcs` | [minimum time between requests](?page=source-types#request-pacing) of a source with `steps` or `forEach` |
+| `ignoreRobots` | all | skip the [robots.txt check](?page=sources#user-agent-and-robotstxt); only with the publisher's permission |
 | `itemSelector` | `html` | CSS selector of one event |
 | `sectionSelector` | `html` | headings that group events |
 | `extract` | `html` | named values per event |
