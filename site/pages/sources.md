@@ -254,6 +254,54 @@ User-agent: openLitfass
 Disallow: /
 ```
 
+## HTTP cache
+
+openLitfass keeps the last response of every source request in
+`cache/http/` in the instance directory, together with its `ETag` and
+`Last-Modified` headers. On the next run it sends them back
+(`If-None-Match`, `If-Modified-Since`). If the server answers
+`304 Not Modified`, the stored response is used and nothing is downloaded
+again; the source is parsed as if it had been fetched in full. This saves
+the publisher's bandwidth and yours.
+
+- Only `GET` requests whose response carries `ETag` or `Last-Modified` are
+  stored. Responses with `Cache-Control: no-store`, requests with
+  credentials, and responses over 16 MiB are not.
+- The `robots.txt` check comes first: a [blocked](#user-agent-and-robotstxt)
+  source is never served from the cache.
+- Every entry is checked against a checksum when it is read. A damaged entry
+  is deleted and the request is made in full.
+- After a run in which every source was tried, entries that the run did not
+  use are deleted, so the cache only holds what the sources currently fetch.
+- The log says how many responses of a source came from the cache, and so
+  does the metric `openlitfass_source_http_cache_hits`
+  ([Monitoring](?page=monitoring#prometheus-metrics)).
+
+The cache is on by default. Switch it off with `"httpCache": false` in
+[instance.json](?page=configuration#instancejson), or with the environment
+variable `OL_HTTP_CACHE=false`
+([Environment variables](?page=configuration#environment-variables)). The
+environment variable wins; if the two differ, the log says so.
+
+`cache/` is neither published nor meant to be committed: add `cache/` to the
+instance's `.gitignore`. `serve` keeps it in the mounted instance directory.
+A GitHub Actions run starts from a fresh checkout, so the workflow restores
+the cache with `actions/cache` before *Fetch events* (the example instance
+does this):
+
+```yaml
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: cache/http
+          key: openlitfass-http-cache-${{ github.run_id }}
+          restore-keys: openlitfass-http-cache-
+```
+
+How much the cache helps depends on the publishers' servers: many pages and
+APIs send neither `ETag` nor `Last-Modified`, or a `Last-Modified` that is
+always the current time. For those every run is a full download, as without
+the cache.
+
 ## Health status
 
 Every fetch attempt writes a `status` block back into the source's own file:

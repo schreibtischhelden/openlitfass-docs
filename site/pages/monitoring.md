@@ -85,6 +85,7 @@ public site.
 | `openlitfass_source_fetched_events{source}` | gauge | events from the source in the last run, before merging |
 | `openlitfass_source_carried_events{source}` | gauge | events kept from the previous run because the source failed |
 | `openlitfass_source_blocked{source,reason}` | gauge | 1 = a publisher opt-out stopped the source in the last run; `reason`: `robots` ([robots.txt](?page=sources#user-agent-and-robotstxt)) |
+| `openlitfass_source_http_cache_hits{source}` | gauge | responses of the source in the last run that the server confirmed unchanged (304) and that came from the [HTTP cache](?page=sources#http-cache) |
 | `openlitfass_events` | gauge | published events |
 | `openlitfass_events_cancelled` | gauge | published cancelled events |
 | `openlitfass_events_merged` | gauge | events merged from several sources |
