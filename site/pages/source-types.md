@@ -343,8 +343,11 @@ site's server work too.
 
 ### Request pacing
 
-Some sites ask crawlers to wait between requests, for example with
-`Crawl-delay: 5` in their `robots.txt`. `requestDelaySeconds` honours that:
+openLitfass already honours a `Crawl-delay` in the site's `robots.txt`
+([Request throttling](?page=sources#request-throttling)). `requestDelaySeconds`
+spaces the requests of a source with `steps` or `forEach` further, for sites
+that ask for a pause elsewhere (terms of use, an e-mail) or that struggle with
+many quick requests:
 
 ```json
 "requestDelaySeconds": 5,
@@ -359,6 +362,10 @@ Some sites ask crawlers to wait between requests, for example with
   only use the time the others left. The whole source is bounded by the run's
   limit (`fetchTimeoutMinutes` in [instance.json](?page=configuration#instancejson)).
   If it runs out, the events of the finished requests are kept.
+- If the site also sets a `Crawl-delay`, the larger of the two applies. The
+  wait for it does not count against the request's own time limit.
+- A request that is [rate-limited](?page=sources#request-throttling) stops
+  the whole source for that run; the remaining requests are not made.
 
 ## Presets
 

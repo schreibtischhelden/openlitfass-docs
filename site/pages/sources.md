@@ -245,7 +245,9 @@ kept from the previous run, the log says why, `lastError` in its
 
 If a publisher has given permission to fetch despite their `robots.txt`, set
 `"ignoreRobots": true` in the source file. Keep a record of that permission,
-for example in the commit message that adds the field.
+for example in the commit message that adds the field. Such a source's
+`robots.txt` is not read at all, so its `Crawl-delay` does not apply either
+(see [below](#request-throttling)).
 
 Site operators who want to exclude openLitfass can add to their `robots.txt`:
 
@@ -253,6 +255,38 @@ Site operators who want to exclude openLitfass can add to their `robots.txt`:
 User-agent: openLitfass
 Disallow: /
 ```
+
+## Request throttling
+
+openLitfass keeps its load on each site low, for every source and without
+any setting:
+
+- **One request at a time per host.** Sources on the same site never fetch
+  in parallel; a request counts until its response has been read.
+- **`Crawl-delay`.** If the site's `robots.txt` sets a `Crawl-delay` for
+  `openLitfass` (or `*`), requests to that host start at least that many
+  seconds apart, also across sources and redirects. Values above 60 seconds
+  are treated as 60, with a log line. For sources with `steps` or `forEach`,
+  the larger of `Crawl-delay` and
+  [`requestDelaySeconds`](?page=source-types#request-pacing) applies.
+- **Rate limits.** If a site answers `429 Too Many Requests`, or
+  `503 Service Unavailable` with a `Retry-After` header, openLitfass does
+  not retry. The source fails for that run, and no further requests go to
+  that host in the same run. A later run asks again once `Retry-After` has
+  passed (at most 24 hours). A `503` without `Retry-After` is an ordinary
+  error.
+
+A rate-limited source is a temporary problem, not an opt-out: unlike a
+`robots.txt` block, it **keeps its events from the previous run**. The log
+and `lastError` in its [status](#health-status) name the response, and the
+metric `openlitfass_source_blocked{reason="rate-limit"}` is 1
+([Monitoring](?page=monitoring#prometheus-metrics)).
+
+A `Crawl-delay` wait counts against the source's time limit (`timeoutSeconds`,
+default 20 seconds). If the next allowed start lies beyond it, the source
+fails at once with a log line naming the delay; raise `timeoutSeconds` for
+that source. With `requestDelaySeconds`, the wait comes before each request's
+own time limit starts.
 
 ## Health status
 
