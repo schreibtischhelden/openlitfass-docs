@@ -81,9 +81,10 @@ scripts/check.sh vuln         # govulncheck
 
 scripts/check.sh workflows    # actionlint and zizmor on all workflows
 scripts/check.sh image        # build the image, Trivy scan of it and of the Containerfile
+scripts/check.sh fuzz         # every fuzz target for 30 seconds, see Fuzzing
 ```
 
-`workflows` and `image` are not part of the default run. The Go version
+`workflows`, `image` and `fuzz` are not part of the default run. The Go version
 follows `backend/go.mod`; the other tool versions are pinned at the top of
 the script.
 
@@ -126,6 +127,30 @@ real data:
 - `build-site` against the example instance and weissens.ee: complete site
   including manifest, `site.json` and stamped service worker.
 
+## Fuzzing
+
+The parsers that read untrusted input from the web have native Go fuzz
+tests (`fuzz_test.go` in `internal/htmlsel`, `internal/mapping` and
+`internal/sources`): selectors and matching, text cleaning, regexes and
+time layouts of the field mapping, iCalendar files, HTML pages, the collect
+rules and URL templates of steps, inbox files and the WCS fields. They look
+for panics, hangs and broken invariants, such as an iCalendar event outside
+the fetch window.
+
+Every `go test` replays the seed inputs and the failing inputs kept in
+`testdata/fuzz/`, so CI checks them on every push. To search for new
+inputs:
+
+```sh
+scripts/check.sh fuzz                                   # every target, 30 seconds each
+FUZZ_TIME=10m FUZZ_TARGET=FuzzParseICal scripts/check.sh fuzz
+```
+
+A failing input is written to `testdata/fuzz/<target>/` next to the package.
+Fix the bug and commit that file with the fix: it then guards against the
+regression. `security.yml` fuzzes every target for 30 seconds once a week
+and keeps failing inputs as a workflow artifact.
+
 ## Benchmarks
 
 Benchmarks cover the expensive paths: HTML extraction, iCalendar parsing of
@@ -167,7 +192,7 @@ code.
 | Workflow | Runs | Does |
 |---|---|---|
 | `ci.yml` | every push and pull request | `scripts/check.sh` |
-| `security.yml` | pull requests touching code, image or workflows; weekly | actionlint, zizmor, Trivy, govulncheck |
+| `security.yml` | pull requests touching code, image or workflows; weekly | actionlint, zizmor, Trivy; weekly also govulncheck and fuzzing |
 | `codeql.yml` | pushes to `main`, pull requests, weekly | CodeQL for Go, JavaScript and workflows |
 | `scorecard.yml` | weekly | OpenSSF Scorecard |
 | `bench.yml` | pull requests with the label `benchmark` | benchmark comparison |
