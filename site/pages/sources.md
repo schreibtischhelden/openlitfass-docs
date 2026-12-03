@@ -79,6 +79,7 @@ A complete iCalendar source needs only a few lines:
 | `locationDefault` | – | venue for events without one (`wcs`, `ical`) |
 | `icalUTCAs` | – | `ical` only: read wrong UTC times as `"+01:00"` or `"local"` ([details](?page=source-types#icalendar)) |
 | `images` | `false` | keep the event images the source provides ([Event images](#event-images)) |
+| `ignoreRobots` | `false` | skip the robots.txt check, only with the publisher's permission ([User-Agent and robots.txt](#user-agent-and-robotstxt)) |
 | `status` | written by the pipeline | [Health status](#health-status); do not edit |
 
 Type-specific fields (`itemsPath`, `nextPath`, `itemSelector`, `extract`,
@@ -213,6 +214,46 @@ next source that has one.
 > the source's server. Mention this in the privacy policy (the example
 > instance's `site/datenschutz.html` has a template).
 
+## User-Agent and robots.txt
+
+Every request a source makes (feeds, APIs, pages, `steps`, `forEach`,
+redirects) identifies openLitfass and the instance:
+
+```text
+openLitfass/0.9.0 (+https://openlitfass.org; +https://weissens.ee)
+```
+
+The second URL is `userAgentContact` from
+[instance.json](?page=configuration#instancejson), or `baseUrl` if it is not
+set. It lets site operators see who is fetching and whom to contact.
+
+Before the first request to a site, openLitfass reads its `robots.txt`
+([RFC 9309](https://www.rfc-editor.org/rfc/rfc9309)):
+
+- rules for `openLitfass` apply (case-insensitive); without such a group, the
+  rules for `*` apply;
+- no `robots.txt` (4xx) means no restrictions;
+- a server error (5xx) or no answer means everything is disallowed;
+- the file is kept for 24 hours (an unreachable one for 15 minutes).
+
+A request that `robots.txt` disallows is not made. The source is **skipped
+for that run**: its events are removed from the calendar instead of being
+kept from the previous run, the log says why, `lastError` in its
+[status](#health-status) names the rule, and the metric
+`openlitfass_source_blocked{reason="robots"}` is 1
+([Monitoring](?page=monitoring#prometheus-metrics)).
+
+If a publisher has given permission to fetch despite their `robots.txt`, set
+`"ignoreRobots": true` in the source file. Keep a record of that permission,
+for example in the commit message that adds the field.
+
+Site operators who want to exclude openLitfass can add to their `robots.txt`:
+
+```text
+User-agent: openLitfass
+Disallow: /
+```
+
 ## Health status
 
 Every fetch attempt writes a `status` block back into the source's own file:
@@ -249,7 +290,8 @@ A single broken source never breaks the run:
   so a hanging server does not use up the time of the others;
 - a crash inside a source (a panic caused by unexpected data) becomes a
   logged error of that source;
-- a source that fails keeps its events from the previous run;
+- a source that fails keeps its events from the previous run, unless its
+  publisher blocked it ([robots.txt](#user-agent-and-robotstxt));
 - events without a title or with an implausible date are dropped with a
   warning;
 - if **all** sources fail, `data/events.json` is left untouched instead of
