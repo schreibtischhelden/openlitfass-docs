@@ -55,6 +55,7 @@ also load a whole instance, from its folder, a ZIP or a public git repository
 | `issuesUrl` | – | the instance's own issue tracker for wrong events, missing sources or places |
 | `fetchTimeoutMinutes` | `5` | time limit of a whole fetch run; the sources run one after another, so raise it for many or paced (`requestDelaySeconds`) sources |
 | `userAgentContact` | `baseUrl` | URL or `mailto:` address added to the [User-Agent](?page=sources#user-agent-and-robotstxt) of every source request, so site operators can see which instance fetches |
+| `httpCache` | `true` | keep source responses in `cache/http/` and ask the servers whether they changed ([HTTP cache](?page=sources#http-cache)); `OL_HTTP_CACHE` overrides it |
 
 The About page always links the openLitfass issue tracker for problems with
 the software. `issuesUrl` adds the instance's tracker for problems with its
@@ -108,8 +109,8 @@ type-specific ones in [Source types](?page=source-types).
 
 ## Environment variables
 
-All variables start with `OL_`. Optional features are off by default. Every
-variable has a matching command-line flag.
+All variables start with `OL_`. Optional features are off by default. Most
+variables have a matching command-line flag.
 
 | Variable | Flag | Default | Meaning |
 |---|---|---|---|
@@ -121,6 +122,7 @@ variable has a matching command-line flag.
 | `OL_PUBLIC_DIR` | `-public` | `<instance>/.openlitfass-serve` | `serve`: build directory |
 | `OL_STATIC_PAGES` | `-static-pages` | `false` | static event and place pages, pre-rendered start page ([SEO](?page=seo)) |
 | `OL_SITEMAP_GENERATOR` | `-sitemap` | `false` | `sitemap.xml` and `robots.txt`; needs `baseUrl` ([SEO](?page=seo)) |
+| `OL_HTTP_CACHE` | – | `instance.json` `httpCache` (`true`) | `fetch`, `serve`: HTTP cache on or off ([HTTP cache](?page=sources#http-cache)); overrides `instance.json`, with a warning in the log when the two differ |
 
 Invalid values (`OL_STATIC_PAGES=yes`, `OL_FETCH_INTERVAL=6`) are ignored
 with a log line, and the default applies. Booleans accept `true`/`false` and
