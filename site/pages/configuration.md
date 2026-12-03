@@ -100,6 +100,9 @@ type-specific ones in [Source types](?page=source-types).
 | `timeoutSeconds` | all | time limit of the source, default `20`, at most `180`; per request with `requestDelaySeconds` |
 | `requestDelaySeconds` | all but `wcs` | [minimum time between requests](?page=source-types#request-pacing) of a source with `steps` or `forEach` |
 | `ignoreRobots` | all | skip the [robots.txt check](?page=sources#user-agent-and-robotstxt); only with the publisher's permission |
+| `ignoreTdm` | all | skip the [TDM reservation check](?page=sources#other-opt-out-signals); only with the publisher's permission |
+| `ignoreNoindex` | all | skip the [noindex/noarchive check](?page=sources#other-opt-out-signals); only with the publisher's permission |
+| `permission` | all | note on why the source may be used; [not read by openLitfass](?page=sources#recording-permission) |
 | `itemSelector` | `html` | CSS selector of one event |
 | `sectionSelector` | `html` | headings that group events |
 | `extract` | `html` | named values per event |
