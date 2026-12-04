@@ -129,7 +129,8 @@ groups:
 
 All commands log to standard output and standard error: every source with
 its number of events or its error, skipped files, unknown categories,
-unresolved place references. With Docker:
+unresolved place references, and a warning when a newer release is
+available ([Update check](?page=updating#update-check)). With Docker:
 
 ```sh
 docker logs --since 6h my-calendar
