@@ -5,17 +5,27 @@ renders the list in the browser. Search engines, link previews in messengers
 and visitors without JavaScript see little of that. Two optional features
 fix this. Both are **off by default**.
 
-| Variable | Flag | Generates |
-|---|---|---|
-| `OL_STATIC_PAGES=true` | `-static-pages` | `termine/`, `orte/`, today's events in the HTML of `/` |
-| `OL_SITEMAP_GENERATOR=true` | `-sitemap` | `sitemap.xml`, `robots.txt` (only with `baseUrl`) |
+| Variable | `instance.json` | Flag | Generates |
+|---|---|---|---|
+| `OL_STATIC_PAGES=true` | `"staticPages": true` | `-static-pages` | `termine/`, `orte/`, today's events in the HTML of `/` |
+| `OL_SITEMAP_GENERATOR=true` | `"sitemap": true` | `-sitemap` | `sitemap.xml`, `robots.txt` (only with `baseUrl`) |
 
 Both together give full SEO support; the sitemap alone contains only the
 start page. Canonical and Open Graph tags in `index.html` are always present.
 
 ## Enabling
 
-As a container:
+In `instance.json`, which works for every way of running the instance:
+
+```json
+{
+  "staticPages": true,
+  "sitemap": true
+}
+```
+
+Or with the variables, which override `instance.json`
+([Precedence](?page=configuration#precedence)). As a container:
 
 ```sh
 docker run -d … -e OL_STATIC_PAGES=true -e OL_SITEMAP_GENERATOR=true ghcr.io/schreibtischhelden/openlitfass:0.4

@@ -228,7 +228,9 @@ openLitfass/0.9.0 (+https://openlitfass.org; +https://weissens.ee)
 
 The second URL is `userAgentContact` from
 [instance.json](?page=configuration#instancejson), or `baseUrl` if it is not
-set. It lets site operators see who is fetching and whom to contact.
+set; the variable `OL_USER_AGENT_CONTACT` overrides both, for example when a
+fork or a hosting service runs the fetch. It lets site operators see who is
+fetching and whom to contact.
 
 Before the first request to a site, openLitfass reads its `robots.txt`
 ([RFC 9309](https://www.rfc-editor.org/rfc/rfc9309)):
