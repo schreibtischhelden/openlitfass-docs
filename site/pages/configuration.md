@@ -53,8 +53,11 @@ also load a whole instance, from its folder, a ZIP or a public git repository
 | `privacyUrl` | – | privacy policy; absolute URL or a page in `site/` |
 | `submitUrl` | – | where people report a missing event ("Termin melden"): a form or a `mailto:` link |
 | `issuesUrl` | – | the instance's own issue tracker for wrong events, missing sources or places |
-| `fetchTimeoutMinutes` | `5` | time limit of a whole fetch run; the sources run one after another, so raise it for many or paced (`requestDelaySeconds`) sources |
-| `userAgentContact` | `baseUrl` | URL or `mailto:` address added to the [User-Agent](?page=sources#user-agent-and-robotstxt) of every source request, so site operators can see which instance fetches |
+| `staticPages` | `false` | static event and place pages, pre-rendered start page ([SEO](?page=seo)); `OL_STATIC_PAGES` overrides it |
+| `sitemap` | `false` | `sitemap.xml` and `robots.txt`; needs `baseUrl` ([SEO](?page=seo)); `OL_SITEMAP_GENERATOR` overrides it |
+| `fetchIntervalMinutes` | `360` | `serve`: minutes between fetch runs; `0` = only serve; `OL_FETCH_INTERVAL` overrides it |
+| `fetchTimeoutMinutes` | `5` | time limit of a whole fetch run; the sources run one after another, so raise it for many or paced (`requestDelaySeconds`) sources; `OL_FETCH_TIMEOUT` overrides it |
+| `userAgentContact` | `baseUrl` | URL or `mailto:` address added to the [User-Agent](?page=sources#user-agent-and-robotstxt) of every source request, so site operators can see which instance fetches; `OL_USER_AGENT_CONTACT` overrides it |
 | `httpCache` | `true` | keep source responses in `cache/http/` and ask the servers whether they changed ([HTTP cache](?page=sources#http-cache)); `OL_HTTP_CACHE` overrides it |
 | `showVersion` | `false` | show the running openLitfass version in the footer ([Version in the footer](?page=updating#version-in-the-footer)) |
 
@@ -120,18 +123,46 @@ variables have a matching command-line flag.
 |---|---|---|---|
 | `OL_INSTANCE_DIR` | argument | `.` (image: `/instance`) | instance directory |
 | `OL_WEB_DIR` | `-web` | `/opt/openlitfass/web` (set in the image) | core front end |
-| `OL_FETCH_INTERVAL` | `-interval` | `6h` | `serve`: fetch interval (`30m`, `2h`, …); `0` = only serve |
+| `OL_FETCH_INTERVAL` | `-interval` | `instance.json` `fetchIntervalMinutes` (`6h`) | `serve`: fetch interval (`30m`, `2h`, …); `0` = only serve |
+| `OL_FETCH_TIMEOUT` | – | `instance.json` `fetchTimeoutMinutes` (`5m`) | `fetch`, `serve`: time limit of a whole fetch run (`10m`, `90s`, …) |
 | `OL_LISTEN_ADDR` | `-addr` | `:8080` | `serve`: listen address |
 | `OL_METRICS_ADDR` | `-metrics-addr` | empty | `serve`: separate address for `/metrics`, for example `:9090` |
 | `OL_PUBLIC_DIR` | `-public` | `<instance>/.openlitfass-serve` | `serve`: build directory |
-| `OL_STATIC_PAGES` | `-static-pages` | `false` | static event and place pages, pre-rendered start page ([SEO](?page=seo)) |
-| `OL_SITEMAP_GENERATOR` | `-sitemap` | `false` | `sitemap.xml` and `robots.txt`; needs `baseUrl` ([SEO](?page=seo)) |
-| `OL_HTTP_CACHE` | – | `instance.json` `httpCache` (`true`) | `fetch`, `serve`: HTTP cache on or off ([HTTP cache](?page=sources#http-cache)); overrides `instance.json`, with a warning in the log when the two differ |
+| `OL_STATIC_PAGES` | `-static-pages` | `instance.json` `staticPages` (`false`) | static event and place pages, pre-rendered start page ([SEO](?page=seo)) |
+| `OL_SITEMAP_GENERATOR` | `-sitemap` | `instance.json` `sitemap` (`false`) | `sitemap.xml` and `robots.txt`; needs `baseUrl` ([SEO](?page=seo)) |
+| `OL_HTTP_CACHE` | – | `instance.json` `httpCache` (`true`) | `fetch`, `serve`: HTTP cache on or off ([HTTP cache](?page=sources#http-cache)) |
+| `OL_USER_AGENT_CONTACT` | – | `instance.json` `userAgentContact` (`baseUrl`) | `fetch`, `serve`: contact in the [User-Agent](?page=sources#user-agent-and-robotstxt), for example when a fork or a hosting service runs the fetch |
 | `OL_UPDATE_CHECK` | – | `true` | `fetch`, `serve`: look for a newer release and log it ([Update check](?page=updating#update-check)) |
 
 Invalid values (`OL_STATIC_PAGES=yes`, `OL_FETCH_INTERVAL=6`) are ignored
-with a log line, and the default applies. Booleans accept `true`/`false` and
-`1`/`0`; durations need a unit.
+with a log line, and the value from `instance.json` or the default applies.
+Booleans accept `true`/`false` and `1`/`0`; durations need a unit.
+
+## Precedence
+
+Six settings can be set both in `instance.json` and as an `OL_` variable:
+static pages, sitemap, fetch interval, fetch timeout, HTTP cache and
+User-Agent contact. Each command takes the first of these that is set:
+
+1. the command-line flag (`-static-pages`, `-sitemap`, `-interval`);
+2. the `OL_` variable (set means not empty);
+3. the field in `instance.json`;
+4. the default.
+
+The environment wins so that one Compose file can align several instances,
+while each `instance.json` holds the rest. When a variable and
+`instance.json` both set a value and the two differ, the log shows a
+warning naming both values and the one in effect. Every command also logs
+one line with the effective values and where each comes from:
+
+```text
+settings: static pages true (instance.json staticPages), sitemap true (OL_SITEMAP_GENERATOR), fetch interval 6h0m0s (default), fetch timeout 5m0s (default), http cache true (default), user-agent contact "https://weissens.ee" (instance.json baseUrl)
+```
+
+The image sets none of these variables itself, so an instance that sets
+them only in `instance.json` gets its own values. The other variables
+(directories and listen addresses) stay environment-only; content fields
+such as `name` and `timezone` stay in `instance.json`.
 
 ## Commands
 
