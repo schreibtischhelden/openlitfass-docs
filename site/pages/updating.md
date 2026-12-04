@@ -38,7 +38,40 @@ or Compose file.
    With Compose: `docker compose pull && docker compose up -d`.
 5. Check `data/events.json`, the source status and the site.
 
-The version in use is reported by the metric `openlitfass_info{version}`.
+The version in use is reported by the metric `openlitfass_info{version}` and
+in the first log line of `serve`.
+
+## Update check
+
+A release build of openLitfass checks for a newer release and writes the
+result to the log only:
+
+```text
+warning: openLitfass 0.11.0 is available, this instance runs 0.10.0 - see https://github.com/schreibtischhelden/openlitfass/releases/tag/v0.11.0
+```
+
+- `serve` checks a minute after it starts and then once a day; `fetch`
+  checks once per run.
+- It asks the GitHub releases API
+  (`api.github.com/repos/schreibtischhelden/openlitfass/releases/latest`)
+  with the User-Agent `openLitfass/<version> (+https://openlitfass.org)`,
+  without the instance's address. No token is needed.
+- Nothing is shown to visitors: a public hint would tell everyone which
+  instances run an outdated release.
+- A failed check (no network, GitHub rate limit) only logs
+  `update check failed: …` and is tried again with the next check. Fetching
+  and serving are not affected.
+- Development builds (version `dev`, images built from `main` such as
+  `:latest` and `:sha-<commit>`) do not check.
+- `OL_UPDATE_CHECK=false` switches the check off, for example for an
+  instance without internet access besides its sources.
+
+## Version in the footer
+
+The site does not show which version it runs. To show it, set
+`"showVersion": true` in `instance.json`; the footer of the app and of the
+static pages then reads "openLitfass 0.10.0". It is off by default for the
+same reason as above.
 
 ## What versions mean
 
