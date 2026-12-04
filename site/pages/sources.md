@@ -80,6 +80,9 @@ A complete iCalendar source needs only a few lines:
 | `icalUTCAs` | – | `ical` only: read wrong UTC times as `"+01:00"` or `"local"` ([details](?page=source-types#icalendar)) |
 | `images` | `false` | keep the event images the source provides ([Event images](#event-images)) |
 | `ignoreRobots` | `false` | skip the robots.txt check, only with the publisher's permission ([User-Agent and robots.txt](#user-agent-and-robotstxt)) |
+| `ignoreTdm` | `false` | skip the TDM reservation check, only with the publisher's permission ([Other opt-out signals](#other-opt-out-signals)) |
+| `ignoreNoindex` | `false` | skip the noindex/noarchive check, only with the publisher's permission ([Other opt-out signals](#other-opt-out-signals)) |
+| `permission` | – | free-text note on why the source may be used (licence, or who allowed what and when); not read by openLitfass ([Recording permission](#recording-permission)) |
 | `status` | written by the pipeline | [Health status](#health-status); do not edit |
 
 Type-specific fields (`itemsPath`, `nextPath`, `itemSelector`, `extract`,
@@ -244,8 +247,8 @@ kept from the previous run, the log says why, `lastError` in its
 ([Monitoring](?page=monitoring#prometheus-metrics)).
 
 If a publisher has given permission to fetch despite their `robots.txt`, set
-`"ignoreRobots": true` in the source file. Keep a record of that permission,
-for example in the commit message that adds the field. Such a source's
+`"ignoreRobots": true` in the source file and
+[record that permission](#recording-permission). Such a source's
 `robots.txt` is not read at all, so its `Crawl-delay` does not apply either
 (see [below](#request-throttling)).
 
@@ -254,6 +257,74 @@ Site operators who want to exclude openLitfass can add to their `robots.txt`:
 ```text
 User-agent: openLitfass
 Disallow: /
+```
+
+## Other opt-out signals
+
+Besides `robots.txt`, openLitfass honours three more signals. Each one
+skips the source for that run in the same way as `robots.txt` (no events
+from the previous run, a log line, `lastError`, and
+`openlitfass_source_blocked` with the reason in brackets below).
+
+**Text and data mining reservation (`tdm`).** Publishers can reserve text
+and data mining rights with the W3C
+[TDMRep](https://www.w3.org/community/reports/tdmrep/CG-FINAL-tdmrep-20240510/)
+protocol:
+
+- `/.well-known/tdmrep.json`, read once per site and kept for 24 hours like
+  `robots.txt`; the first rule whose `location` matches the request path
+  applies. A missing, unreachable or invalid file reserves nothing;
+- the response header `tdm-reservation: 1`, which overrides the file;
+- `<meta name="tdm-reservation" content="1">` in an HTML page, which
+  overrides both.
+
+A value of `0` in the header or meta tag lifts a reservation of the file.
+
+**noindex and noarchive (`noindex`).** The directives `noindex`, `none` and
+`noarchive` in the `X-Robots-Tag` header or in `<meta name="robots">` stop
+the pages an `html` source or an `html` step scrapes. Feeds, APIs and iCal
+exports are not affected by these generic directives: content management
+systems often send `X-Robots-Tag: noindex` on such endpoints by default,
+which only keeps the endpoint itself out of search results. Directives
+addressed to openLitfass apply to every response:
+
+```text
+X-Robots-Tag: openlitfass: noindex
+```
+
+```html
+<meta name="openlitfass" content="noindex">
+```
+
+Directives for other crawlers (`googlebot: noindex`) are ignored.
+
+**Access restrictions (`auth`).** A `401 Unauthorized` or `403 Forbidden`
+answer skips the source. openLitfass never sends credentials and never
+works around an access restriction; there is no override.
+
+If a publisher has allowed openLitfass to use their content despite a
+reservation or a noindex, set `"ignoreTdm": true` or
+`"ignoreNoindex": true` in the source file. Each override switches off only
+its own signal; `robots.txt` and `auth` still apply.
+
+The HTTP cache does not change this: the signals are checked on every
+response, including one confirmed by `304 Not Modified`, and a blocked
+response is removed from the cache.
+
+## Recording permission
+
+Keep a record of why a source may be used in its `permission` field: the
+licence of the data, or who allowed what and when. openLitfass does not read
+the field; it keeps the reason next to the override it justifies.
+
+```json
+{
+  "name": "beispiel-verein",
+  "type": "html",
+  "url": "https://beispiel-verein.example/termine",
+  "ignoreNoindex": true,
+  "permission": "Allowed by the board (e-mail of 2026-12-01) despite meta robots noindex"
+}
 ```
 
 ## Request throttling
@@ -375,7 +446,8 @@ A single broken source never breaks the run:
 - a crash inside a source (a panic caused by unexpected data) becomes a
   logged error of that source;
 - a source that fails keeps its events from the previous run, unless its
-  publisher blocked it ([robots.txt](#user-agent-and-robotstxt));
+  publisher blocked it ([robots.txt](#user-agent-and-robotstxt) or
+  [another opt-out](#other-opt-out-signals));
 - events without a title or with an implausible date are dropped with a
   warning;
 - if **all** sources fail, `data/events.json` is left untouched instead of
