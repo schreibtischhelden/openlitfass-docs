@@ -29,7 +29,12 @@ site/
 scripts/
   assemble.sh          renderer + site/ → finished site
   preview.sh           local preview at http://localhost:8000 (Docker)
-.github/workflows/pages.yml
+  renderer-ref.sh      prints the markdown-pages.js release pinned in package.json
+package.json           pins the markdown-pages.js release (not an npm package)
+.github/
+  dependabot.yml       updates that pin and the actions
+  workflows/pages.yml  check on pull requests, publish from main
+  workflows/dependabot-automerge.yml
 ```
 
 ## Editing
@@ -55,20 +60,25 @@ scripts/
 scripts/preview.sh
 ```
 
-clones markdown-pages.js into `.renderer/` once (delete the folder to update
-it), assembles the site into `.preview/` and serves it with nginx in Docker.
+clones the markdown-pages.js release pinned in `package.json` into
+`.renderer/` (again when the pin changes), assembles the site into `.preview/` and serves it with nginx in Docker.
 After editing, `scripts/preview.sh assemble` refreshes `.preview/` while the
 server keeps running.
 
 ## Publishing
 
-On every push to `main` that changes `site/` or the workflow,
-`.github/workflows/pages.yml` checks out markdown-pages.js as it is at that
-moment, takes `markdown-pages.js` and `assets/vendor/` from it, adds `site/`
-and force-pushes the result as a single commit to the branch `pages`, with
-`CNAME` `docs.openlitfass.org`. GitHub Pages serves that branch. Changes in
-markdown-pages.js take effect with the next push here; they do not trigger a
-build themselves (run the workflow by hand if needed).
+`.github/workflows/pages.yml` checks out the markdown-pages.js release
+pinned in `package.json`, takes `markdown-pages.js` and `assets/vendor/`
+from it, adds `site/` and checks that every file `index.html` loads is there
+(job `build`). On a push to `main`, daily and when run by hand it then
+force-pushes the result as a single commit to the branch `pages`, with
+`CNAME` `docs.openlitfass.org`; GitHub Pages serves that branch. On pull
+requests only `build` runs.
+
+Dependabot opens a pull request when markdown-pages.js has a new release
+(and for new versions of the actions). `dependabot-automerge.yml` turns on
+auto-merge for it except for major updates, so it is merged once `build` is
+green. Such a merge does not start a push run, so the daily run publishes it.
 
 ## Licence
 

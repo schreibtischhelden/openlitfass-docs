@@ -1,7 +1,7 @@
 #!/bin/sh
-# Local preview at http://localhost:8000: clones markdown-pages.js into
-# .renderer/ (once; delete the folder to update it), assembles the site into
-# .preview/ and serves it with a static web server in Docker.
+# Local preview at http://localhost:8000: clones the markdown-pages.js
+# release pinned in package.json into .renderer/ (again when the pin
+# changes), assembles the site into .preview/ and serves it with a static web server in Docker.
 #
 #   scripts/preview.sh            assemble and serve
 #   scripts/preview.sh assemble   assemble only (after editing site/)
@@ -10,8 +10,10 @@ set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 
-if [ ! -d .renderer ]; then
-  git clone -q --depth 1 https://github.com/schreibtischhelden/markdown-pages.js .renderer
+ref=$(scripts/renderer-ref.sh)
+if [ "$(git -C .renderer describe --tags --exact-match 2>/dev/null)" != "$ref" ]; then
+  rm -rf .renderer
+  git -c advice.detachedHead=false clone -q --depth 1 --branch "$ref" https://github.com/schreibtischhelden/markdown-pages.js .renderer
 fi
 scripts/assemble.sh .renderer .preview
 
