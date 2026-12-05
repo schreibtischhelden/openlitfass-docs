@@ -1,0 +1,464 @@
+# Sources
+
+A **source** is anything openLitfass fetches events from: an RSS feed, a JSON
+API, an iCalendar export, an HTML page or a WordPress calendar. Each source
+is **one JSON file** in the instance's `sources/` directory. Adding,
+changing or removing a source touches exactly one file: a clean Git diff and
+no merge conflicts in a shared list.
+
+## How sources are loaded
+
+On every run, `fetch` reads all `*.json` files in `sources/`, in alphabetical
+order, and builds one fetcher per file according to its `type`:
+
+| `type` | For | Details |
+|---|---|---|
+| `rss` | RSS feeds | [RSS](?page=source-types#rss) |
+| `json` | JSON APIs, including paginated ones | [JSON](?page=source-types#json) |
+| `ical` | iCalendar exports (`.ics`) | [iCalendar](?page=source-types#icalendar) |
+| `html` | web pages without a feed | [HTML](?page=source-types#html) |
+| `wcs` | WordPress "Weekly Class Schedule" plugin | [Weekly Class Schedule](?page=source-types#weekly-class-schedule-wcs) |
+
+- Files ending in **`.example.json`** are templates and are not loaded. The
+  example instance has one per type.
+- The file name without `.json` becomes the **source name**, unless the file
+  sets `"name"`. The name identifies the source in logs, metrics and
+  `data/events.json`; keep it stable.
+- A file with invalid JSON is skipped with a log line; the other sources
+  still run.
+
+## Adding a source
+
+1. Find out what the website offers: a feed, an `.ics` export, an API, or
+   only HTML. [Finding sources](?page=source-discovery) has search patterns
+   and the feed URLs of common platforms.
+2. Copy the matching template from the example instance into `sources/`, for
+   example `beispiel-ical.example.json` → `freilichtbuehne.json`. Or let the
+   [source wizard](https://config.openlitfass.org/?page=source) of the config
+   UI build the file, including field mapping and filters.
+3. Set `url`, `label` and `homepage`, and for `rss`, `json` and `html` the
+   [field mapping](?page=field-mapping).
+4. Run `fetch` (or push and let the workflow run) and check the source's
+   [status](#health-status) and its events in `data/events.json`.
+
+A complete iCalendar source needs only a few lines:
+
+```json
+{
+  "type": "ical",
+  "url": "https://example.org/events.ics",
+  "label": "Freilichtbühne",
+  "homepage": "https://example.org",
+  "daysAhead": 120,
+  "categoryMap": { "Konzert": "Kultur" }
+}
+```
+
+## Fields for every source
+
+| Field | Default | Meaning |
+|---|---|---|
+| `type` | required | `rss`, `json`, `ical`, `html` or `wcs` |
+| `url` | required | the feed, API or page to fetch (`wcs`: the site's base URL) |
+| `name` | file name | stable identifier of the source |
+| `label` | `name` | display name, shown as "Quelle: …" and on the About page |
+| `homepage` | – | the organiser's website, linked in the list of sources |
+| `priority` | `0` | which version wins when sources overlap ([Merging](#the-same-event-from-several-sources)) |
+| `disabled` | `false` | `true` skips the source without deleting the file |
+| `daysAhead` | – | keep only events up to N days ahead |
+| `categorySeparator` | – | split the source's category value into several categories ([Categories](?page=categories#several-categories-per-event)) |
+| `categoryFilter` | – | drop events or categories by the source's category names ([Categories](?page=categories#filtering-by-category)) |
+| `categoryAttributes` | – | set attributes such as `familyFriendly` by source category |
+| `categoryMap` | – | translate the source's categories to the instance's |
+| `categoryRules` | – | set the category by regular expression ([Categories](?page=categories#splitting-a-coarse-category)) |
+| `categories` | – | deprecated: keep only these categories; use `categoryFilter` |
+| `include`, `exclude` | – | keep or drop events by regular expression |
+| `place` | – | link every event to one place of `places.json` |
+| `familyFriendly` | `false` | mark every event as family-friendly (`ical`, `wcs`) |
+| `organizer` | – | organiser for every event (`wcs`; `ical` if `ORGANIZER` is missing) |
+| `locationDefault` | – | venue for events without one (`wcs`, `ical`) |
+| `icalUTCAs` | – | `ical` only: read wrong UTC times as `"+01:00"` or `"local"` ([details](?page=source-types#icalendar)) |
+| `images` | `false` | keep the event images the source provides ([Event images](#event-images)) |
+| `ignoreRobots` | `false` | skip the robots.txt check, only with the publisher's permission ([User-Agent and robots.txt](#user-agent-and-robotstxt)) |
+| `ignoreTdm` | `false` | skip the TDM reservation check, only with the publisher's permission ([Other opt-out signals](#other-opt-out-signals)) |
+| `ignoreNoindex` | `false` | skip the noindex/noarchive check, only with the publisher's permission ([Other opt-out signals](#other-opt-out-signals)) |
+| `permission` | – | free-text note on why the source may be used (licence, or who allowed what and when); not read by openLitfass ([Recording permission](#recording-permission)) |
+| `status` | written by the pipeline | [Health status](#health-status); do not edit |
+
+Type-specific fields (`itemsPath`, `nextPath`, `itemSelector`, `extract`,
+`mapping`, `wcsTypeIds`, …) are described in [Source types](?page=source-types).
+The full list: [Source files](?page=configuration#source-files).
+
+## Filters
+
+Filters apply after fetching and mapping, the same way for every source type.
+
+```json
+{
+  "daysAhead": 30,
+  "categoryFilter": { "deny": ["Sport"] },
+  "categoryMap": { "Kino": "Kultur", "Lesung": "Kultur" },
+  "include": [{ "field": "location", "regex": "(?i)weißensee|1308[68]" }],
+  "exclude": [{ "field": "title", "regex": "(?i)geschlossene gesellschaft" }]
+}
+```
+
+- **`daysAhead`** drops events more than N days in the future (in the
+  instance's time zone). Without it, everything the source delivers is kept.
+  For `wcs` sources it also sets the window of the request, for paginated
+  `json` sources the end of pagination, and for `ical` sources the window in
+  which recurrences are expanded.
+- **`categoryMap`** translates the source's category names into the
+  instance's vocabulary from `categories.json`. Keys are matched
+  case-insensitively; unmapped values are kept as they are. See
+  [Categories](?page=categories).
+- **`categoryRules`** sets the category from the title or another field,
+  after `categoryMap`. See
+  [Splitting a coarse category](?page=categories#splitting-a-coarse-category).
+- **`categoryFilter`** drops events by the source's own category names
+  (`deny`, with exceptions in `allow`) and decides which categories an event
+  keeps (`include`, `exclude`), before `categoryMap`. See
+  [Filtering by category](?page=categories#filtering-by-category).
+- **`categories`** (deprecated, use `categoryFilter`) is an allowlist for the
+  main category, applied after `categoryMap` and `categoryRules`.
+- **`include`** keeps only events where at least one rule matches;
+  **`exclude`** drops events where any rule matches. Fields: `title`,
+  `location` (name and address), `organizer`, `description` and
+  (deprecated, use `categoryFilter`) `category`.
+  Regular expressions use Go syntax; `(?i)` makes them case-insensitive.
+  Invalid rules are logged and skipped.
+- **Past events are always dropped.** This is not configurable.
+
+The `include` example above takes, from a city-wide calendar, only what
+happens in one neighbourhood.
+
+## Linking events to places
+
+`"place": "brotfabrik"` links every event of the source to that place in
+`places.json` (by `id` or one of its `refs`). Use it for sources with a single
+venue. For sources with several venues, set the reference per event with the
+mapping rule `placeRef`. See [Places](?page=places#which-place-an-event-belongs-to).
+
+## The same event from several sources
+
+When the venue publishes an event and an aggregator calendar lists it too,
+openLitfass merges them into **one** event.
+
+- **Matching** uses date, start time and the normalised title (lower case,
+  umlauts unified, punctuation and notes in square brackets such as
+  `[AUSVERKAUFT!]` ignored). The location is not part of the key, because
+  every source names venues differently; but two events with different
+  postcodes are never merged.
+- **The version shown** comes from the source with the highest `priority`.
+  Give the venue's own source a higher value (for example `10`) than an
+  aggregator (`0` or negative).
+- **Empty fields are filled in** from the other sources: description, link,
+  address, price, end time, category instead of the fallback, place
+  reference. If any source reports a cancellation, the event counts as
+  cancelled.
+- The details show all contributing sources ("Quellen: A, B").
+- Events of one and the same source are never merged with each other.
+
+Matching is exact: rephrased titles ("Kiezchor: Weihnachtskonzert" and
+"Weihnachtskonzert des Kiezchors") are not recognised as the same event.
+
+## Cancelled events
+
+Cancelled events are **not** removed. They are published with
+`"cancelled": true` and clearly marked, so that people who planned to go find
+out. A cancellation is detected from:
+
+| Source | Signal |
+|---|---|
+| `ical` | `STATUS:CANCELLED`, also for a single occurrence of a series |
+| `wcs` | hidden occurrence (`visible: false`) |
+| `rss`, `json`, `html` | mapping rule `cancelled`, for example `{"path": "status", "equals": "cancelled\|canceled"}` |
+| inbox | `"cancelled": true` |
+| all | a marker in the title: `ABGESAGT: …`, `Abgesagt! …`, `+++ Entfällt +++ …`, `[abgesagt] …`, `… (abgesagt)`, `… – ABGESAGT`, `… - fällt aus!`, `… [VERSCHOBEN!]` |
+
+The title is never changed; only the flag is derived from it. A marker needs a
+separator, brackets or capital letters at the start, so "Abgesagt – ein
+Theaterstück" stays an ordinary title. A postponed event counts as cancelled
+on its original date. Notes such as "ausverkauft" (sold out) or
+"Zusatztermin" (additional date) are deliberately ignored.
+
+## Event images
+
+Many sources publish an image per event. openLitfass never copies such an
+image; it only keeps its URL and references it:
+
+- static event pages name it in `og:image` and `twitter:image`, so link
+  previews in messengers show it ([Static pages and SEO](?page=seo));
+- the app and the static pages show it only as far as the visitor's
+  [image setting](?page=settings) allows: after a click (default), always or
+  never.
+
+Images are **off by default**, because their licence varies. Turn them on per
+source only where the source allows the use:
+
+```json
+{
+  "type": "ical",
+  "url": "https://example.org/events.ics",
+  "images": true
+}
+```
+
+Where the image comes from: `IMAGE` or `ATTACH` in [iCalendar](?page=source-types#icalendar),
+the `image` rule in the [mapping](?page=field-mapping#target-fields) for `rss`,
+`json` and `html` (in RSS, for example, `enclosure@url`), and the `image`
+field in [inbox files](?page=inbox) (always kept). Only absolute `https`
+URLs are kept; anything else is dropped silently. When several sources report
+the same event, the image comes from the shown version, otherwise from the
+next source that has one.
+
+> **Note:** some messengers (for example WhatsApp and iMessage) build link
+> previews on the sharing person's device, which then requests the image from
+> the source's server. Mention this in the privacy policy (the example
+> instance's `site/datenschutz.html` has a template).
+
+## User-Agent and robots.txt
+
+Every request a source makes (feeds, APIs, pages, `steps`, `forEach`,
+redirects) identifies openLitfass and the instance:
+
+```text
+openLitfass/0.9.0 (+https://openlitfass.org; +https://weissens.ee)
+```
+
+The second URL is `userAgentContact` from
+[instance.json](?page=configuration#instancejson), or `baseUrl` if it is not
+set; the variable `OL_USER_AGENT_CONTACT` overrides both, for example when a
+fork or a hosting service runs the fetch. It lets site operators see who is
+fetching and whom to contact.
+
+Before the first request to a site, openLitfass reads its `robots.txt`
+([RFC 9309](https://www.rfc-editor.org/rfc/rfc9309)):
+
+- rules for `openLitfass` apply (case-insensitive); without such a group, the
+  rules for `*` apply;
+- no `robots.txt` (4xx) means no restrictions;
+- a server error (5xx) or no answer means everything is disallowed;
+- the file is kept for 24 hours (an unreachable one for 15 minutes).
+
+A request that `robots.txt` disallows is not made. The source is **skipped
+for that run**: its events are removed from the calendar instead of being
+kept from the previous run, the log says why, `lastError` in its
+[status](#health-status) names the rule, and the metric
+`openlitfass_source_blocked{reason="robots"}` is 1
+([Monitoring](?page=monitoring#prometheus-metrics)).
+
+If a publisher has given permission to fetch despite their `robots.txt`, set
+`"ignoreRobots": true` in the source file and
+[record that permission](#recording-permission). Such a source's
+`robots.txt` is not read at all, so its `Crawl-delay` does not apply either
+(see [below](#request-throttling)).
+
+Site operators who want to exclude openLitfass can add to their `robots.txt`:
+
+```text
+User-agent: openLitfass
+Disallow: /
+```
+
+## Other opt-out signals
+
+Besides `robots.txt`, openLitfass honours three more signals. Each one
+skips the source for that run in the same way as `robots.txt` (no events
+from the previous run, a log line, `lastError`, and
+`openlitfass_source_blocked` with the reason in brackets below).
+
+**Text and data mining reservation (`tdm`).** Publishers can reserve text
+and data mining rights with the W3C
+[TDMRep](https://www.w3.org/community/reports/tdmrep/CG-FINAL-tdmrep-20240510/)
+protocol:
+
+- `/.well-known/tdmrep.json`, read once per site and kept for 24 hours like
+  `robots.txt`; the first rule whose `location` matches the request path
+  applies. A missing, unreachable or invalid file reserves nothing;
+- the response header `tdm-reservation: 1`, which overrides the file;
+- `<meta name="tdm-reservation" content="1">` in an HTML page, which
+  overrides both.
+
+A value of `0` in the header or meta tag lifts a reservation of the file.
+
+**noindex and noarchive (`noindex`).** The directives `noindex`, `none` and
+`noarchive` in the `X-Robots-Tag` header or in `<meta name="robots">` stop
+the pages an `html` source or an `html` step scrapes. Feeds, APIs and iCal
+exports are not affected by these generic directives: content management
+systems often send `X-Robots-Tag: noindex` on such endpoints by default,
+which only keeps the endpoint itself out of search results. Directives
+addressed to openLitfass apply to every response:
+
+```text
+X-Robots-Tag: openlitfass: noindex
+```
+
+```html
+<meta name="openlitfass" content="noindex">
+```
+
+Directives for other crawlers (`googlebot: noindex`) are ignored.
+
+**Access restrictions (`auth`).** A `401 Unauthorized` or `403 Forbidden`
+answer skips the source. openLitfass never sends credentials and never
+works around an access restriction; there is no override.
+
+If a publisher has allowed openLitfass to use their content despite a
+reservation or a noindex, set `"ignoreTdm": true` or
+`"ignoreNoindex": true` in the source file. Each override switches off only
+its own signal; `robots.txt` and `auth` still apply.
+
+The HTTP cache does not change this: the signals are checked on every
+response, including one confirmed by `304 Not Modified`, and a blocked
+response is removed from the cache.
+
+## Recording permission
+
+Keep a record of why a source may be used in its `permission` field: the
+licence of the data, or who allowed what and when. openLitfass does not read
+the field; it keeps the reason next to the override it justifies.
+
+```json
+{
+  "name": "beispiel-verein",
+  "type": "html",
+  "url": "https://beispiel-verein.example/termine",
+  "ignoreNoindex": true,
+  "permission": "Allowed by the board (e-mail of 2026-12-01) despite meta robots noindex"
+}
+```
+
+## Request throttling
+
+openLitfass keeps its load on each site low, for every source and without
+any setting:
+
+- **One request at a time per host.** Sources on the same site never fetch
+  in parallel; a request counts until its response has been read.
+- **`Crawl-delay`.** If the site's `robots.txt` sets a `Crawl-delay` for
+  `openLitfass` (or `*`), requests to that host start at least that many
+  seconds apart, also across sources and redirects. Values above 60 seconds
+  are treated as 60, with a log line. For sources with `steps` or `forEach`,
+  the larger of `Crawl-delay` and
+  [`requestDelaySeconds`](?page=source-types#request-pacing) applies.
+- **Rate limits.** If a site answers `429 Too Many Requests`, or
+  `503 Service Unavailable` with a `Retry-After` header, openLitfass does
+  not retry. The source fails for that run, and no further requests go to
+  that host in the same run. A later run asks again once `Retry-After` has
+  passed (at most 24 hours). A `503` without `Retry-After` is an ordinary
+  error.
+
+A rate-limited source is a temporary problem, not an opt-out: unlike a
+`robots.txt` block, it **keeps its events from the previous run**. The log
+and `lastError` in its [status](#health-status) name the response, and the
+metric `openlitfass_source_blocked{reason="rate-limit"}` is 1
+([Monitoring](?page=monitoring#prometheus-metrics)).
+
+A `Crawl-delay` wait counts against the source's time limit (`timeoutSeconds`,
+default 20 seconds). If the next allowed start lies beyond it, the source
+fails at once with a log line naming the delay; raise `timeoutSeconds` for
+that source. With `requestDelaySeconds`, the wait comes before each request's
+own time limit starts.
+
+## HTTP cache
+
+openLitfass keeps the last response of every source request in
+`cache/http/` in the instance directory, together with its `ETag` and
+`Last-Modified` headers. On the next run it sends them back
+(`If-None-Match`, `If-Modified-Since`). If the server answers
+`304 Not Modified`, the stored response is used and nothing is downloaded
+again; the source is parsed as if it had been fetched in full. This saves
+the publisher's bandwidth and yours.
+
+- Only `GET` requests whose response carries `ETag` or `Last-Modified` are
+  stored. Responses with `Cache-Control: no-store`, requests with
+  credentials, and responses over 16 MiB are not.
+- The `robots.txt` check comes first: a [blocked](#user-agent-and-robotstxt)
+  source is never served from the cache.
+- A revalidation is still a request: [throttling](#request-throttling)
+  (`Crawl-delay`, one request per host, rate limits) applies to it as well.
+- Every entry is checked against a checksum when it is read. A damaged entry
+  is deleted and the request is made in full.
+- After a run in which every source was tried, entries that the run did not
+  use are deleted, so the cache only holds what the sources currently fetch.
+- The log says how many responses of a source came from the cache, and so
+  does the metric `openlitfass_source_http_cache_hits`
+  ([Monitoring](?page=monitoring#prometheus-metrics)).
+
+The cache is on by default. Switch it off with `"httpCache": false` in
+[instance.json](?page=configuration#instancejson), or with the environment
+variable `OL_HTTP_CACHE=false`
+([Environment variables](?page=configuration#environment-variables)). The
+environment variable wins; if the two differ, the log says so.
+
+`cache/` is neither published nor meant to be committed: add `cache/` to the
+instance's `.gitignore`. `serve` keeps it in the mounted instance directory.
+A GitHub Actions run starts from a fresh checkout, so the workflow restores
+the cache with `actions/cache` before *Fetch events* (the example instance
+does this):
+
+```yaml
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: cache/http
+          key: openlitfass-http-cache-${{ github.run_id }}
+          restore-keys: openlitfass-http-cache-
+```
+
+How much the cache helps depends on the publishers' servers: many pages and
+APIs send neither `ETag` nor `Last-Modified`, or a `Last-Modified` that is
+always the current time. For those every run is a full download, as without
+the cache.
+
+## Health status
+
+Every fetch attempt writes a `status` block back into the source's own file:
+
+```json
+"status": {
+  "lastAttempt": "2026-07-13T08:00:12Z",
+  "lastSuccess": "2026-07-06T08:00:09Z",
+  "lastError": "fetch https://example.org/feed.xml: unexpected status 404 Not Found"
+}
+```
+
+- `lastAttempt`: the last attempt, successful or not.
+- `lastSuccess`: the last **successful** fetch. A failure does not update it,
+  so it shows how long a source has been broken.
+- `lastError`: the error of the last attempt; absent on success.
+
+A source that broke silently (a redesign breaks the mapping, a feed moves)
+shows up in `git diff` of the source file, without searching CI logs. The
+workflow commits the status together with the data.
+
+> **Note:** when the status is written back, the file is re-serialised: the
+> fields appear in a fixed order and **unknown keys are removed**. Keep notes
+> about a source in a separate file, not in unknown JSON fields.
+
+To pause a source, set `"disabled": true`: no fetch attempt and no status
+update take place until you remove it.
+
+## Fault tolerance
+
+A single broken source never breaks the run:
+
+- each source has its own timeout (20 seconds, `timeoutSeconds` raises it),
+  so a hanging server does not use up the time of the others;
+- a crash inside a source (a panic caused by unexpected data) becomes a
+  logged error of that source;
+- a source that fails keeps its events from the previous run, unless its
+  publisher blocked it ([robots.txt](#user-agent-and-robotstxt) or
+  [another opt-out](#other-opt-out-signals));
+- events without a title or with an implausible date are dropped with a
+  warning;
+- if **all** sources fail, `data/events.json` is left untouched instead of
+  being overwritten with an empty list.
+
+More in [How it works](?page=architecture#fault-tolerance).
+
+## Sources that need code
+
+Formats that fit none of the types (logins, POST requests, authenticated
+APIs) need a small Go implementation in the core. That is the exception; see
+[Development](?page=development#a-source-with-custom-go-code).
