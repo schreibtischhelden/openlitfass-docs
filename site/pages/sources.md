@@ -445,6 +445,8 @@ A single broken source never breaks the run:
 
 - each source has its own timeout (20 seconds, `timeoutSeconds` raises it),
   so a hanging server does not use up the time of the others;
+- a response may be at most 16 MiB, counted after decompression; a larger
+  one is an error of that source and nothing of it is read into memory;
 - a crash inside a source (a panic caused by unexpected data) becomes a
   logged error of that source;
 - a source that fails keeps its events from the previous run, unless its
