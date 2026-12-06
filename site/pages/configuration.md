@@ -59,6 +59,7 @@ also load a whole instance, from its folder, a ZIP or a public git repository
 | `fetchTimeoutMinutes` | `5` | time limit of a whole fetch run; the sources run one after another, so raise it for many or paced (`requestDelaySeconds`) sources; `OL_FETCH_TIMEOUT` overrides it |
 | `userAgentContact` | `baseUrl` | URL or `mailto:` address added to the [User-Agent](?page=sources#user-agent-and-robotstxt) of every source request, so site operators can see which instance fetches; `OL_USER_AGENT_CONTACT` overrides it |
 | `httpCache` | `true` | keep source responses in `cache/http/` and ask the servers whether they changed ([HTTP cache](?page=sources#http-cache)); `OL_HTTP_CACHE` overrides it |
+| `allowPrivateAddresses` | `false` | let sources connect to loopback, private and link-local addresses, for sources in your own network ([Private and internal addresses](?page=sources#private-and-internal-addresses)); `OL_ALLOW_PRIVATE_ADDRESSES` overrides it |
 | `showVersion` | `false` | show the running openLitfass version in the footer ([Version in the footer](?page=updating#version-in-the-footer)) |
 
 The About page always links the openLitfass issue tracker for problems with
@@ -132,6 +133,7 @@ variables have a matching command-line flag.
 | `OL_SITEMAP_GENERATOR` | `-sitemap` | `instance.json` `sitemap` (`false`) | `sitemap.xml` and `robots.txt`; needs `baseUrl` ([SEO](?page=seo)) |
 | `OL_HTTP_CACHE` | – | `instance.json` `httpCache` (`true`) | `fetch`, `serve`: HTTP cache on or off ([HTTP cache](?page=sources#http-cache)) |
 | `OL_USER_AGENT_CONTACT` | – | `instance.json` `userAgentContact` (`baseUrl`) | `fetch`, `serve`: contact in the [User-Agent](?page=sources#user-agent-and-robotstxt), for example when a fork or a hosting service runs the fetch |
+| `OL_ALLOW_PRIVATE_ADDRESSES` | – | `instance.json` `allowPrivateAddresses` (`false`) | `fetch`, `serve`: sources may connect to loopback, private and link-local addresses ([Private and internal addresses](?page=sources#private-and-internal-addresses)) |
 | `OL_UPDATE_CHECK` | – | `true` | `fetch`, `serve`: look for a newer release and log it ([Update check](?page=updating#update-check)) |
 
 Invalid values (`OL_STATIC_PAGES=yes`, `OL_FETCH_INTERVAL=6`) are ignored
