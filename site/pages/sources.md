@@ -411,6 +411,51 @@ APIs send neither `ETag` nor `Last-Modified`, or a `Last-Modified` that is
 always the current time. For those every run is a full download, as without
 the cache.
 
+## Private and internal addresses
+
+A source URL is not the only address a source requests: a server can answer
+with a redirect, a json source follows `nextPath`, and a source with steps
+requests the links it collected from a page. Whoever controls a publisher's
+feed could point one of these at a service that is only reachable from where
+the instance runs – a cloud metadata endpoint, a router, an admin interface
+in the same Docker network – and its answer would end up in the public
+calendar.
+
+openLitfass therefore refuses to connect to addresses that are not public:
+
+- loopback (`127.0.0.0/8`, `::1`) and the unspecified address,
+- private networks (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`,
+  `fc00::/7`),
+- link-local addresses (`169.254.0.0/16`, `fe80::/10`),
+- carrier-grade NAT (`100.64.0.0/10`) and multicast.
+
+The check looks at the IP address the connection actually goes to, after the
+host name was resolved. It applies to every request of a source, to each
+redirect, and to the `robots.txt` and `tdmrep.json` requests. A host name
+that resolves to an internal address is refused as well.
+
+A refused request is an ordinary failure of the source, not an opt-out of
+the publisher: the events of the previous run are kept
+([Fault tolerance](#fault-tolerance)), and `status.lastError` names the
+address:
+
+```text
+refusing to connect to 192.168.1.20: not a public address (loopback, private or link-local); set allowPrivateAddresses in instance.json or OL_ALLOW_PRIVATE_ADDRESSES=true if the source is in your own network
+```
+
+If a source really is in your own network (an intranet calendar, a service
+in the same Compose project), allow it with `"allowPrivateAddresses": true`
+in [instance.json](?page=configuration#instancejson) or with the environment
+variable `OL_ALLOW_PRIVATE_ADDRESSES=true`
+([Environment variables](?page=configuration#environment-variables)). The
+environment variable wins; if the two differ, the log says so. The switch
+applies to all sources of the instance, so only set it when you trust every
+publisher among them not to point at your internal services.
+
+With an HTTP proxy configured (`HTTP_PROXY`, `HTTPS_PROXY`), openLitfass
+connects to the proxy only: the proxy's address is checked, and the proxy
+decides which targets can be reached.
+
 ## Health status
 
 Every fetch attempt writes a `status` block back into the source's own file:
