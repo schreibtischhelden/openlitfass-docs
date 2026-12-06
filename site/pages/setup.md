@@ -127,8 +127,9 @@ docker run -d --name my-calendar --restart unless-stopped \
   the previous version online;
 - writes to the instance directory like `fetch` does: `data/`, the `status`
   field of each source, deletion of expired inbox files;
-- reports its state at `/healthz` and metrics at `/metrics`
-  ([Monitoring](?page=monitoring)).
+- answers health checks at `/healthz`; with `OL_METRICS_ADDR` it also
+  serves the detailed status and Prometheus metrics on a second port that
+  is not meant to be public ([Monitoring](?page=monitoring)).
 
 All settings are environment variables starting with `OL_`:
 [Environment variables](?page=configuration#environment-variables).
@@ -186,7 +187,7 @@ services:
       - ./my-calendar:/instance
     ports:
       - "127.0.0.1:8080:8080"    # only for the reverse proxy on this host
-      - "127.0.0.1:9090:9090"    # metrics, not public
+      - "127.0.0.1:9090:9090"    # metrics and detailed status, not public
     environment:
       OL_FETCH_INTERVAL: 6h
       OL_METRICS_ADDR: ":9090"
@@ -195,7 +196,9 @@ services:
 ```
 
 The image has a built-in `HEALTHCHECK` against `/healthz`, so
-`docker compose ps` shows whether the instance is healthy.
+`docker compose ps` shows whether the instance is healthy. Metrics and the
+detailed status exist only because `OL_METRICS_ADDR` is set; leave it and
+the `9090` port mapping out if you do not need them.
 
 ## Next steps
 
