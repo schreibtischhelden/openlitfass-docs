@@ -64,6 +64,9 @@ Every source is wrapped in the same layers:
   `requestDelaySeconds` gets the timeout per request instead and runs last,
   so it only uses time the others left. The whole run has an outer limit,
   five minutes by default (`fetchTimeoutMinutes` in `instance.json`).
+- **Size limit:** a response body may be at most 16 MiB, counted after
+  decompression, so a small compressed response cannot fill the memory. A
+  larger one is an error of that source.
 - **Panic recovery:** a crash inside a source, for example caused by
   unexpected data, becomes an error of that source.
 - **Common filters** as described above.

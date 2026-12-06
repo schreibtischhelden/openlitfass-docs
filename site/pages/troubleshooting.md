@@ -14,6 +14,9 @@ Look at its `status`:
     feed address ([Finding sources](?page=source-discovery)).
   - `context deadline exceeded`: the server did not answer within 20
     seconds. If it persists, the source may be down.
+  - `response larger than 16 MiB`: the server answered with more data than
+    a source may deliver (16 MiB, counted after decompression). Use a
+    narrower URL, for example one with a date range or a smaller page size.
   - parse errors: the response is not what the type expects, for example an
     HTML error page instead of JSON.
   - for `html` sources, `itemSelector "…" matched nothing`: the page was
