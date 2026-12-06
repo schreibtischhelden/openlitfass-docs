@@ -492,6 +492,8 @@ A single broken source never breaks the run:
   so a hanging server does not use up the time of the others;
 - a response may be at most 16 MiB, counted after decompression; a larger
   one is an error of that source and nothing of it is read into memory;
+- what one source contributes to a run is limited
+  ([Limits per source](#limits-per-source));
 - a crash inside a source (a panic caused by unexpected data) becomes a
   logged error of that source;
 - a source that fails keeps its events from the previous run, unless its
@@ -503,6 +505,43 @@ A single broken source never breaks the run:
   being overwritten with an empty list.
 
 More in [How it works](?page=architecture#fault-tolerance).
+
+## Limits per source
+
+The size limit bounds what is read from a source, not what it turns into: a
+small response can describe hundreds of thousands of items, a recurring
+calendar entry can stand for thousands of dates, and one over-long field
+ends up in the `data/events.json` that every visitor downloads. So each
+source is limited in what it contributes to a fetch run. No ordinary
+source comes near these limits. A source over a limit is either cut or
+fails; the run and the other sources go on either way.
+
+| Limit | Value | Over the limit |
+|---|---|---|
+| Events of one source in a run, after the [filters](#filters) | `maxEventsPerSource`, default 5,000 | cut: the events with the earliest dates are kept |
+| Items of one source in a run, before the filters (including past dates and items that are dropped later; for sources with steps across all requests) | ten times `maxEventsPerSource` | the source fails |
+| Size of one response | 1,000,000 JSON values, 1,000,000 XML tags, 250,000 HTML tags, 500,000 iCal lines | the source fails |
+| Title | 300 characters | cut |
+| Description | 1,200 characters | cut, ends in "…" |
+| Location name, organiser, place | 200 characters | cut |
+| Address | 300 characters | cut |
+| Category name | 100 characters, 20 categories per event | cut |
+| Link, image address | 2,048 bytes | the field is dropped |
+| New categories from one source in a run | 50 | further unknown categories become the fallback category |
+
+A source that fails keeps its events from the previous run, like after any
+other error, and shows the reason in its [health status](#health-status).
+Cuts are logged with one line per source and run:
+
+```text
+source "big-calendar": 7312 events, keeping the 5000 with the earliest dates (maxEventsPerSource)
+```
+
+`maxEventsPerSource` in `instance.json` (or `OL_MAX_EVENTS_PER_SOURCE`)
+raises or lowers the event limit for all sources of the instance; the item
+limit follows it. The other limits are fixed. Events from the
+[inbox](?page=inbox) are written by the instance's own editors and are not
+limited.
 
 ## Sources that need code
 

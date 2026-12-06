@@ -17,6 +17,10 @@ Look at its `status`:
   - `response larger than 16 MiB`: the server answered with more data than
     a source may deliver (16 MiB, counted after decompression). Use a
     narrower URL, for example one with a date range or a smaller page size.
+  - `more than … items in one run`, `response holds more than …` or
+    `calendar holds more than …`: the source is over one of the
+    [limits per source](?page=sources#limits-per-source). Use a narrower
+    URL, or raise `maxEventsPerSource` if the source really is that large.
   - parse errors: the response is not what the type expects, for example an
     HTML error page instead of JSON.
   - for `html` sources, `itemSelector "…" matched nothing`: the page was

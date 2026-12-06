@@ -60,6 +60,8 @@ also load a whole instance, from its folder, a ZIP or a public git repository
 | `userAgentContact` | `baseUrl` | URL or `mailto:` address added to the [User-Agent](?page=sources#user-agent-and-robotstxt) of every source request, so site operators can see which instance fetches; `OL_USER_AGENT_CONTACT` overrides it |
 | `httpCache` | `true` | keep source responses in `cache/http/` and ask the servers whether they changed ([HTTP cache](?page=sources#http-cache)); `OL_HTTP_CACHE` overrides it |
 | `allowPrivateAddresses` | `false` | let sources connect to loopback, private and link-local addresses, for sources in your own network ([Private and internal addresses](?page=sources#private-and-internal-addresses)); `OL_ALLOW_PRIVATE_ADDRESSES` overrides it |
+| `maxEventsPerSource` | `5000` | most events one source may contribute to a fetch run; a source with more keeps the ones with the earliest dates ([Limits per source](?page=sources#limits-per-source)); `OL_MAX_EVENTS_PER_SOURCE` overrides it |
+| `maxConnections` | `256` | `serve`: most connections held open on the site's port at a time ([Connection limit](?page=setup#connection-limit)); `OL_MAX_CONNECTIONS` overrides it |
 | `showVersion` | `false` | show the running openLitfass version in the footer ([Version in the footer](?page=updating#version-in-the-footer)) |
 
 The About page always links the openLitfass issue tracker for problems with
@@ -134,17 +136,20 @@ variables have a matching command-line flag.
 | `OL_HTTP_CACHE` | – | `instance.json` `httpCache` (`true`) | `fetch`, `serve`: HTTP cache on or off ([HTTP cache](?page=sources#http-cache)) |
 | `OL_USER_AGENT_CONTACT` | – | `instance.json` `userAgentContact` (`baseUrl`) | `fetch`, `serve`: contact in the [User-Agent](?page=sources#user-agent-and-robotstxt), for example when a fork or a hosting service runs the fetch |
 | `OL_ALLOW_PRIVATE_ADDRESSES` | – | `instance.json` `allowPrivateAddresses` (`false`) | `fetch`, `serve`: sources may connect to loopback, private and link-local addresses ([Private and internal addresses](?page=sources#private-and-internal-addresses)) |
+| `OL_MAX_EVENTS_PER_SOURCE` | – | `instance.json` `maxEventsPerSource` (`5000`) | `fetch`, `serve`: most events one source may contribute to a run ([Limits per source](?page=sources#limits-per-source)) |
+| `OL_MAX_CONNECTIONS` | – | `instance.json` `maxConnections` (`256`) | `serve`: most connections held open on the site's port at a time ([Connection limit](?page=setup#connection-limit)) |
 | `OL_UPDATE_CHECK` | – | `true` | `fetch`, `serve`: look for a newer release and log it ([Update check](?page=updating#update-check)) |
 
 Invalid values (`OL_STATIC_PAGES=yes`, `OL_FETCH_INTERVAL=6`) are ignored
 with a log line, and the value from `instance.json` or the default applies.
-Booleans accept `true`/`false` and `1`/`0`; durations need a unit.
+Booleans accept `true`/`false` and `1`/`0`; durations need a unit; the two
+limits need a whole number of at least 1.
 
 ## Precedence
 
-Six settings can be set both in `instance.json` and as an `OL_` variable:
-static pages, sitemap, fetch interval, fetch timeout, HTTP cache and
-User-Agent contact. Each command takes the first of these that is set:
+These settings can be set both in `instance.json` and as an `OL_` variable:
+static pages, sitemap, fetch interval, fetch timeout, HTTP cache,
+User-Agent contact, private addresses, events per source and connections. Each command takes the first of these that is set:
 
 1. the command-line flag (`-static-pages`, `-sitemap`, `-interval`);
 2. the `OL_` variable (set means not empty);

@@ -134,6 +134,28 @@ docker run -d --name my-calendar --restart unless-stopped \
 All settings are environment variables starting with `OL_`:
 [Environment variables](?page=configuration#environment-variables).
 
+### Connection limit
+
+`serve` holds at most 256 connections open on the site's port at a time
+(`maxConnections` in `instance.json`, or `OL_MAX_CONNECTIONS`), so that
+open connections cannot use up the memory or the file descriptors of the
+container. Further visitors wait until a connection is free. To keep that
+wait short, `serve` closes the connection that has been idle the longest
+when the last sixteenth of the connections is in use, and asks clients to
+close theirs after each response for as long as it is that crowded.
+
+The default suits a container with 300 MiB of memory. Behind a reverse
+proxy that keeps a pool of connections to `serve`, set `maxConnections` at
+least as high as the pool. The metrics port (`OL_METRICS_ADDR`) is not
+part of the limit and answers while the site's port is full; the
+[metrics](?page=monitoring#prometheus-metrics)
+`openlitfass_http_connections` and `openlitfass_http_connections_limit`
+show how close the site is to it.
+
+Connections in the middle of a request are never closed. While all of
+them are held by clients that send or read very slowly, new visitors wait
+and the image's `HEALTHCHECK`, which uses the site's port, can time out.
+
 ### File permissions
 
 The image runs as the unprivileged user `65532:65532`. `serve` writes to the
