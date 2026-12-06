@@ -120,6 +120,9 @@ every visitor. From 0.11 on:
 | `openlitfass_fetch_runs_total{result}` | counter | fetch runs: `ok`, `partial` (some sources failed), `failed`, `nothing`, `error` |
 | `openlitfass_builds_total{result}` | counter | builds: `ok`, `failed` |
 | `openlitfass_http_requests_total{code}` | counter | requests by status class (`2xx`, `4xx`, …) |
+| `openlitfass_http_connections` | gauge | connections open on the site's port |
+| `openlitfass_http_connections_limit` | gauge | most connections held open at a time ([Connection limit](?page=setup#connection-limit)) |
+| `openlitfass_http_idle_connections_closed_total` | counter | idle connections closed to make room for new ones |
 | `openlitfass_fetch_duration_seconds` | gauge | duration of the last fetch run |
 | `openlitfass_source_up{source}` | gauge | 1 = the source's last attempt succeeded |
 | `openlitfass_source_last_success_timestamp_seconds{source}` | gauge | last success of the source |
