@@ -5,6 +5,20 @@ openLitfass reports the state of an instance in three places: the
 metrics at `/metrics`. The last two are provided by `serve`, that is, when
 the instance runs as a container.
 
+Anyone who can reach the site can also reach its port, so the public port
+tells them only whether the site is up. Everything else (version, source
+names, errors, metrics) is served on a second port that you switch on with
+`OL_METRICS_ADDR` and do not publish:
+
+| | Public port (`OL_LISTEN_ADDR`, 8080) | Metrics port (`OL_METRICS_ADDR`) |
+|---|---|---|
+| `/healthz` | `200` or `503`, `{"serving":true}` | `200` or `503`, full status |
+| `/metrics` | `404` | Prometheus metrics |
+
+Without `OL_METRICS_ADDR` the second port does not exist: there are no
+metrics and no detailed status, only the log. `serve` says which case
+applies in one log line at start.
+
 ## Source status
 
 Whether a source still works is written into its own file after every
@@ -25,7 +39,20 @@ grep -l '"lastError"' sources/*.json
 
 ## Health endpoint
 
-`GET /healthz` returns the state of `serve` as JSON:
+On the public port, `GET /healthz` answers what a health check needs and
+nothing more:
+
+```json
+{"serving":true}
+```
+
+It answers `503 Service Unavailable` with `{"serving":false}` until the
+first build is online, then `200`. The image's `HEALTHCHECK` uses it, so
+`docker ps` shows whether the container is healthy. A failing source does
+not make the instance unhealthy.
+
+On the metrics port, `GET /healthz` returns the full state of `serve` with
+the same status codes:
 
 ```json
 {
@@ -50,22 +77,37 @@ grep -l '"lastError"' sources/*.json
 | `failedSources` | sources whose last attempt failed |
 | `lastBuild` | time of the last successful build |
 
-It answers `503 Service Unavailable` until the first build is online, then
-`200`. The image's `HEALTHCHECK` uses it, so `docker ps` shows whether the
-container is healthy. A failing source does not make the instance unhealthy;
-it is listed in `failedSources`.
+```sh
+curl http://127.0.0.1:9090/healthz
+```
 
 ## Prometheus metrics
 
-`/metrics` serves metrics in the Prometheus text format. Serve them on a
-separate port that is not public:
+`/metrics` serves metrics in the Prometheus text format on the metrics port.
+Set `OL_METRICS_ADDR` and publish that port only where Prometheus can reach
+it, not to the internet:
 
 ```sh
 docker run -d … -p 8080:8080 -p 127.0.0.1:9090:9090 -e OL_METRICS_ADDR=:9090 ghcr.io/schreibtischhelden/openlitfass:0.4
 ```
 
-Without `OL_METRICS_ADDR`, `/metrics` is served on the main port next to the
-public site.
+Without `OL_METRICS_ADDR` there are no metrics; `/metrics` on the main port
+answers `404`.
+
+### Migrating from 0.10 and earlier
+
+Up to 0.10, `/metrics` was also served on the main port when
+`OL_METRICS_ADDR` was not set, and `/healthz` there returned the full
+status. Both showed the version and the names and errors of the sources to
+every visitor. From 0.11 on:
+
+- If Prometheus scrapes `/metrics` on the main port, set
+  `OL_METRICS_ADDR=:9090`, publish that port for Prometheus only (for
+  example `-p 127.0.0.1:9090:9090`) and change the scrape target to it.
+- If a script or dashboard reads fields such as `failedSources` or
+  `lastError` from `/healthz`, point it at `/healthz` on the metrics port.
+- Health checks that only look at the status code of `/healthz`, including
+  the image's `HEALTHCHECK`, keep working unchanged.
 
 | Metric | Type | Meaning |
 |---|---|---|

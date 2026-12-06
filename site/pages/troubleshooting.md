@@ -85,6 +85,12 @@ The first build is not online yet. Right after start, `serve` builds from
 the existing data within seconds; if it stays at 503, the log shows why the
 build fails (for example an invalid `places.json` or `categories.json`).
 
+## /metrics returns 404
+
+Metrics are never served on the public port. Set `OL_METRICS_ADDR` (for
+example `:9090`) and scrape that port
+([Prometheus metrics](?page=monitoring#prometheus-metrics)).
+
 ## The workflow fails
 
 - **Push rejected:** someone pushed in the meantime. The next run resolves

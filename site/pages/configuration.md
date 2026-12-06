@@ -126,7 +126,7 @@ variables have a matching command-line flag.
 | `OL_FETCH_INTERVAL` | `-interval` | `instance.json` `fetchIntervalMinutes` (`6h`) | `serve`: fetch interval (`30m`, `2h`, …); `0` = only serve |
 | `OL_FETCH_TIMEOUT` | – | `instance.json` `fetchTimeoutMinutes` (`5m`) | `fetch`, `serve`: time limit of a whole fetch run (`10m`, `90s`, …) |
 | `OL_LISTEN_ADDR` | `-addr` | `:8080` | `serve`: listen address |
-| `OL_METRICS_ADDR` | `-metrics-addr` | empty | `serve`: separate address for `/metrics`, for example `:9090` |
+| `OL_METRICS_ADDR` | `-metrics-addr` | empty | `serve`: address for `/metrics` and the detailed `/healthz`, for example `:9090`; do not make it public. Empty: neither is served ([Monitoring](?page=monitoring)) |
 | `OL_PUBLIC_DIR` | `-public` | `<instance>/.openlitfass-serve` | `serve`: build directory |
 | `OL_STATIC_PAGES` | `-static-pages` | `instance.json` `staticPages` (`false`) | static event and place pages, pre-rendered start page ([SEO](?page=seo)) |
 | `OL_SITEMAP_GENERATOR` | `-sitemap` | `instance.json` `sitemap` (`false`) | `sitemap.xml` and `robots.txt`; needs `baseUrl` ([SEO](?page=seo)) |
@@ -198,7 +198,9 @@ directory first, but only if it created it itself (marker file
 serve [-addr :8080] [-interval 6h] [-metrics-addr addr] [-public dir] [-web dir] [-static-pages] [-sitemap] [instance-dir]
 ```
 
-Fetches and builds in a loop and serves the site, `/healthz` and `/metrics`.
+Fetches and builds in a loop and serves the site and a minimal `/healthz`;
+with `-metrics-addr`, `/metrics` and the detailed `/healthz` on that
+address.
 See [Setup](?page=setup#run-as-a-container) and [Monitoring](?page=monitoring).
 
 ### Running the commands in the image
