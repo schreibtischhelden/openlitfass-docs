@@ -10,6 +10,19 @@ For platforms that many sites share, the core ships [presets](#presets): the
 source file then only names the preset and a few parameters. Listings that
 need more than one request use [steps](#steps).
 
+## Redirects
+
+A redirect is followed only on the host of the source's `url`: to the same
+host name, or to the one that differs only by a leading `www.` (in either
+direction), and from `http` to `https` but never from `https` to `http`.
+Any other redirect fails the source with a message that names the target
+(`redirect from … to … is not followed`), so that you can correct the `url`;
+the events of the previous run are kept
+([Fault tolerance](?page=sources#fault-tolerance)). The same holds for the
+other addresses a response can name: the next page of a `json` source
+([Pagination](#pagination)) and a collected link that is used as a whole URL
+([Steps](#steps)).
+
 ## iCalendar
 
 For calendar exports from Google Calendar, Nextcloud, Outlook and most
@@ -147,6 +160,7 @@ array. `path` in the mapping is a dot path into one item.
 (`/wp-json/tribe/events/v1/events`). Pages are followed until there is no
 next page, `maxPages` (default 10) is reached, or a whole page lies beyond
 `daysAhead`. If a later page fails, the events collected so far are kept.
+A next page on another host is not requested ([Redirects](#redirects)).
 
 ## HTML
 
@@ -324,7 +338,9 @@ that ends up empty is an error in the source's
 - `{item}`: the current value of `forEach` (see below).
 
 Values are query-escaped, except when a placeholder is the whole URL
-(`"url": "{item}"` for collected links). An unknown placeholder is an error.
+(`"url": "{item}"` for collected links). Such a link must be on the host of
+the step that collected it ([Redirects](#redirects)). An unknown placeholder
+is an error.
 
 **`forEach`** repeats the main request for the values of a variable:
 

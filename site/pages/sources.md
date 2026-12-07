@@ -238,8 +238,20 @@ Before the first request to a site, openLitfass reads its `robots.txt`
 - rules for `openLitfass` apply (case-insensitive); without such a group, the
   rules for `*` apply;
 - no `robots.txt` (4xx) means no restrictions;
-- a server error (5xx) or no answer means everything is disallowed;
-- the file is kept for 24 hours (an unreachable one for 15 minutes).
+- a `robots.txt` that cannot be read – a server error (5xx), no answer
+  within 15 seconds, a file that breaks off or cannot be parsed – means no
+  restrictions either, and the log says so once per host and run;
+- a redirect of `robots.txt` to another host is not followed
+  ([Redirects](?page=source-types#redirects)) and counts as no file;
+- the file is kept for 24 hours; after a failed attempt it is requested
+  again 15 minutes later.
+
+Only a `robots.txt` that was actually read can disallow. This is a deliberate
+deviation from RFC 9309, section 2.3.1.4, which asks crawlers to treat an
+unreachable `robots.txt` as "everything disallowed": a source that is
+skipped for `robots.txt` loses its events for that run (see below), so a
+short outage of that one file would empty the publisher's part of the
+calendar, while an outage of the feed itself would not.
 
 A request that `robots.txt` disallows is not made. The source is **skipped
 for that run**: its events are removed from the calendar instead of being
