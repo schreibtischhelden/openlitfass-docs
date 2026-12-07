@@ -47,9 +47,22 @@ nothing more:
 ```
 
 It answers `503 Service Unavailable` with `{"serving":false}` until the
-first build is online, then `200`. The image's `HEALTHCHECK` uses it, so
-`docker ps` shows whether the container is healthy. A failing source does
-not make the instance unhealthy.
+first build is online, then `200`. A failing source does not make the
+instance unhealthy.
+
+The site's port holds a limited number of connections
+([Connection limit](?page=setup#connection-limit)), so a health check on
+it waits with the visitors when the site is full. `OL_HEALTH_ADDR` opens
+a third port that answers the same `/healthz`, nothing else, and is not
+part of the limit. The image sets it to `127.0.0.1:8081`, reachable only
+from inside the container, and its `HEALTHCHECK` asks there, so
+`docker ps` shows whether the container is healthy however busy the site
+is. Checks from outside the container (a reverse proxy, Kubernetes
+probes, an uptime monitor) keep using the site's port, or the metrics
+port where they can reach it. If `8081` is taken, which can happen with
+host networking, set `OL_HEALTH_ADDR` to another `host:port`, or to
+nothing: then the port is not opened and the `HEALTHCHECK` uses the
+site's port.
 
 On the metrics port, `GET /healthz` returns the full state of `serve` with
 the same status codes:

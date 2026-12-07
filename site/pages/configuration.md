@@ -130,6 +130,7 @@ variables have a matching command-line flag.
 | `OL_FETCH_TIMEOUT` | – | `instance.json` `fetchTimeoutMinutes` (`5m`) | `fetch`, `serve`: time limit of a whole fetch run (`10m`, `90s`, …) |
 | `OL_LISTEN_ADDR` | `-addr` | `:8080` | `serve`: listen address |
 | `OL_METRICS_ADDR` | `-metrics-addr` | empty | `serve`: address for `/metrics` and the detailed `/healthz`, for example `:9090`; do not make it public. Empty: neither is served ([Monitoring](?page=monitoring)) |
+| `OL_HEALTH_ADDR` | `-health-addr` | empty (image: `127.0.0.1:8081`) | `serve`: address (`host:port`) for a second `/healthz` that is not part of the [connection limit](?page=setup#connection-limit); the image's `HEALTHCHECK` uses it. Empty: only the site's own `/healthz` ([Health endpoint](?page=monitoring#health-endpoint)) |
 | `OL_PUBLIC_DIR` | `-public` | `<instance>/.openlitfass-serve` | `serve`: build directory |
 | `OL_STATIC_PAGES` | `-static-pages` | `instance.json` `staticPages` (`false`) | static event and place pages, pre-rendered start page ([SEO](?page=seo)) |
 | `OL_SITEMAP_GENERATOR` | `-sitemap` | `instance.json` `sitemap` (`false`) | `sitemap.xml` and `robots.txt`; needs `baseUrl` ([SEO](?page=seo)) |
@@ -202,12 +203,13 @@ directory first, but only if it created it itself (marker file
 ### serve
 
 ```sh
-serve [-addr :8080] [-interval 6h] [-metrics-addr addr] [-public dir] [-web dir] [-static-pages] [-sitemap] [instance-dir]
+serve [-addr :8080] [-interval 6h] [-metrics-addr addr] [-health-addr addr] [-public dir] [-web dir] [-static-pages] [-sitemap] [instance-dir]
 ```
 
 Fetches and builds in a loop and serves the site and a minimal `/healthz`;
 with `-metrics-addr`, `/metrics` and the detailed `/healthz` on that
-address.
+address; with `-health-addr`, the minimal `/healthz` on that address as
+well.
 See [Setup](?page=setup#run-as-a-container) and [Monitoring](?page=monitoring).
 
 ### Running the commands in the image
