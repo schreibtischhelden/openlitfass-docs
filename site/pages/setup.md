@@ -152,9 +152,40 @@ part of the limit and answers while the site's port is full; the
 `openlitfass_http_connections` and `openlitfass_http_connections_limit`
 show how close the site is to it.
 
-Connections in the middle of a request are never closed. While all of
-them are held by clients that send or read very slowly, new visitors wait
-and the image's `HEALTHCHECK`, which uses the site's port, can time out.
+Connections in the middle of a request are not closed to make room; the
+[timeouts](#timeouts) end those that are too slow. The image's
+`HEALTHCHECK` does not use the site's port and is answered while the site
+is full ([Health endpoint](?page=monitoring#health-endpoint)).
+
+### Timeouts
+
+A connection that is slow or silent loses its place after a bounded time,
+so the connections of the limit above free themselves even if their
+clients never go away. The values are fixed; there is no setting for them.
+
+| What | Limit |
+|---|---|
+| Request line and headers | 10 s, 64 KiB |
+| Request body | 10 s (the site takes no uploads; a body that is announced and does not arrive ends the connection) |
+| Idle keep-alive connection | 3 minutes |
+| Response: one write | 30 s without progress (a client that stops reading) |
+| Response: pace | after the first minute, 8 KiB/s (64 kbit/s) on average |
+
+There is no fixed time limit for a whole response, because a large
+`data/events.json` takes minutes on a slow link: 16 MiB at 1 Mbit/s need
+a little over two minutes and may take up to 35. A visitor whose link
+stalls for more than 30 s, or who is slower than 64 kbit/s for longer
+than the first minute allows, loses the download and has to load again.
+
+Behind a reverse proxy, the proxy should close idle connections to
+`serve` before 3 minutes have passed, which is the default of the usual
+ones (nginx 60 s, Traefik 90 s, Caddy 2 minutes). The metrics port has
+plain limits of 30 s for a request and for a response.
+
+A client that opens new connections as fast as its old ones are closed
+can still keep the site's port busy; the timeouts bound what each
+connection costs, not how many a single address opens. Limit connections
+per address in the reverse proxy or firewall if that matters to you.
 
 ### File permissions
 
@@ -217,7 +248,8 @@ services:
       OL_SITEMAP_GENERATOR: "true"
 ```
 
-The image has a built-in `HEALTHCHECK` against `/healthz`, so
+The image has a built-in `HEALTHCHECK` against `/healthz` (on a port of
+its own inside the container, `OL_HEALTH_ADDR`), so
 `docker compose ps` shows whether the instance is healthy. Metrics and the
 detailed status exist only because `OL_METRICS_ADDR` is set; leave it and
 the `9090` port mapping out if you do not need them.
