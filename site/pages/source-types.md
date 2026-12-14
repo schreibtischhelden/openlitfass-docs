@@ -87,12 +87,20 @@ standard. Titles that an exporter glues together from title and subtitle
 without a separator can't be split again; ask the site to fix its export.
 
 **Recurrences (`RRULE`):** `DAILY`, `WEEKLY` (also with `BYDAY=TU,TH`),
-`MONTHLY` (same day of the month) and `YEARLY`, each with `INTERVAL`, `COUNT`
-and `UNTIL`; `EXDATE` and modified single occurrences (`RECURRENCE-ID`) are
-supported. Recurrences are expanded only within `daysAhead` (default 180
-days, at most 500 occurrences). Unsupported rules, such as "every first
-Monday" (`MONTHLY` with `BYDAY=1MO`), yield only the first occurrence and a
-log line.
+`MONTHLY` and `YEARLY`, each with `INTERVAL`, `COUNT` and `UNTIL`; `EXDATE`
+and modified single occurrences (`RECURRENCE-ID`) are supported. `MONTHLY`
+repeats on the same day of the month, or on the days given by one of these:
+
+- `BYDAY` with a position in the month: `2SA` for the second Saturday,
+  `-1FR` for the last Friday, several separated by commas (`1WE,3WE`)
+- `BYMONTHDAY`: `15` for the 15th, `-1` for the last day of the month
+
+Months without that day, such as a fifth Saturday or the 31st, are skipped.
+If `DTSTART` itself doesn't match the rule, it isn't shown; the series starts
+with the first matching day after it. Recurrences are expanded only within
+`daysAhead` (default 180 days, at most 500 occurrences). Unsupported rules,
+such as `BYSETPOS`, `MONTHLY` with `BYDAY=MO` (no position) or `BYDAY`
+together with `BYMONTHDAY`, yield only the first occurrence and a log line.
 
 ## RSS
 
