@@ -169,10 +169,25 @@ use ("crowded"):
 The limit per address applies only while the port is crowded, so several
 people behind one router are not turned away on a normal day. Loopback,
 private and link-local addresses are exempt: behind a reverse proxy in
-the same network every visitor has the proxy's address. If the proxy
-reaches `serve` from a public address, for example on another server, set
-`maxConnectionsPerClient` to `0` and limit connections per address in the
-proxy.
+the same network every visitor has the proxy's address.
+
+> **Behind Cloudflare, another CDN or a proxy on another host, set
+> `maxConnectionsPerClient` to `0`.** There, all visitors reach `serve`
+> from a few public addresses of the CDN or proxy, and the limit would
+> turn real visitors away exactly when the site is busiest. Limit
+> connections per address in the CDN or proxy instead.
+
+When the limit turns connections away, `serve` says so in its log, at most
+once a minute, with the number of connections and the latest address, for
+example:
+
+```text
+connection limit: turned away 37 connection(s) with 503 since the last report, the latest from 203.0.113.7, …
+```
+
+If that address belongs to your CDN or proxy, set the limit to `0`. The
+metric `openlitfass_http_connections_refused_total` counts every
+connection turned away.
 
 The default suits a container with 300 MiB of memory. Behind a reverse
 proxy that keeps a pool of connections to `serve`, set `maxConnections` at
