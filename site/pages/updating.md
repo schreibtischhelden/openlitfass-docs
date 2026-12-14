@@ -95,6 +95,16 @@ run of the [Image workflow](https://github.com/schreibtischhelden/openlitfass/ac
 The version in use is reported by the metric `openlitfass_info{version}` and
 in the first log line of `serve`.
 
+## Upgrade notes
+
+### 0.13.0
+
+- The image no longer contains `git` or `nodejs`; the shell (busybox) stays.
+  The template workflow is not affected: it starts the image with
+  `docker run` and runs `git` on the runner. If you used the image as a job
+  container with `actions/checkout`, you now need an image of your own with
+  `git` and `nodejs`, for example built on top of this one.
+
 ## Update check
 
 A release build of openLitfass checks for a newer release and writes the

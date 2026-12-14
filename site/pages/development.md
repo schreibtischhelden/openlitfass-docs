@@ -221,8 +221,11 @@ code.
 | `1.2.3`, `1.2` | Git tag `v1.2.3` |
 
 The Go stage cross-compiles on the build machine's architecture, which is
-much faster than emulation. The runtime image is Alpine with `git` and
-`nodejs` (for CI use), runs as `65532:65532` and has a `HEALTHCHECK`.
+much faster than emulation. The runtime image is Alpine without `git` or
+`nodejs`, runs as `65532:65532` and has a `HEALTHCHECK`. Both base images
+are pinned by digest, and Dependabot updates them. The Go stage comes from
+the layer cache; the runtime stage is always built fresh, so every push gets
+current Alpine packages.
 
 Before the push, a Trivy gate scans a local build; fixable CRITICAL or HIGH
 vulnerabilities stop the push. BuildKit adds an SPDX SBOM and provenance
