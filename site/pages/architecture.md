@@ -24,8 +24,9 @@ Three Go programs work on an instance directory:
   (`web/`), the instance's `site/` and `data/`. It renders `index.html` with
   the values from `instance.json`, inlines the logo, derives the favicon,
   writes `data/site.json` and `manifest.webmanifest`, stamps the service
-  worker with a build ID, resolves places, and optionally writes static pages
-  and the sitemap.
+  worker with a build ID, resolves places, writes the [calendar
+  feeds](?page=calendar-feeds) (`kalender/`), and optionally writes static
+  pages and the sitemap.
 - **`serve`** runs both on an interval and serves the result.
 
 The front end (`web/js/app.js`) loads the JSON files with `fetch()`; there is
@@ -128,7 +129,7 @@ without a build step. It reads:
 | `data/categories.json` | categories, icons and groups |
 | `data/sources.json` | labels and websites of the sources |
 | `data/places.json` | places (optional) |
-| `data/site.json` | the values from `instance.json` |
+| `data/site.json` | the values from `instance.json` and the list of calendar feeds |
 
 The service worker (`sw.js`) precaches the app and keeps the most recently
 loaded data available offline.
