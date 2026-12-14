@@ -152,9 +152,42 @@ All settings are environment variables starting with `OL_`:
 (`maxConnections` in `instance.json`, or `OL_MAX_CONNECTIONS`), so that
 open connections cannot use up the memory or the file descriptors of the
 container. Further visitors wait until a connection is free. To keep that
-wait short, `serve` closes the connection that has been idle the longest
-when the last sixteenth of the connections is in use, and asks clients to
-close theirs after each response for as long as it is that crowded.
+wait short, `serve` acts when the last sixteenth of the connections is in
+use ("crowded"):
+
+- it closes the connection that has been idle the longest, once that
+  connection has been idle for at least a second, so a client that sends
+  its next request right away does not lose it;
+- it asks clients to close their connection after each response;
+- a public client address that already holds 16 connections
+  (`maxConnectionsPerClient` in `instance.json`, or
+  `OL_MAX_CONNECTIONS_PER_CLIENT`) gets no further one: `serve` answers it
+  at once with `503 Service Unavailable` and `Retry-After: 5` instead of
+  letting it wait in front of other visitors;
+- a response may stall for 5 s instead of 30 s (see [Timeouts](#timeouts)).
+
+The limit per address applies only while the port is crowded, so several
+people behind one router are not turned away on a normal day. Loopback,
+private and link-local addresses are exempt: behind a reverse proxy in
+the same network every visitor has the proxy's address.
+
+> **Behind Cloudflare, another CDN or a proxy on another host, set
+> `maxConnectionsPerClient` to `0`.** There, all visitors reach `serve`
+> from a few public addresses of the CDN or proxy, and the limit would
+> turn real visitors away exactly when the site is busiest. Limit
+> connections per address in the CDN or proxy instead.
+
+When the limit turns connections away, `serve` says so in its log, at most
+once a minute, with the number of connections and the latest address, for
+example:
+
+```text
+connection limit: turned away 37 connection(s) with 503 since the last report, the latest from 203.0.113.7, …
+```
+
+If that address belongs to your CDN or proxy, set the limit to `0`. The
+metric `openlitfass_http_connections_refused_total` counts every
+connection turned away.
 
 The default suits a container with 300 MiB of memory. Behind a reverse
 proxy that keeps a pool of connections to `serve`, set `maxConnections` at
@@ -180,7 +213,7 @@ clients never go away. The values are fixed; there is no setting for them.
 | Request line and headers | 10 s, 64 KiB |
 | Request body | 10 s (the site takes no uploads; a body that is announced and does not arrive ends the connection) |
 | Idle keep-alive connection | 3 minutes |
-| Response: one write | 30 s without progress (a client that stops reading) |
+| Response: one write | 30 s without progress (a client that stops reading); 5 s while the site's port is [crowded](#connection-limit) |
 | Response: pace | after the first minute, 8 KiB/s (64 kbit/s) on average |
 
 There is no fixed time limit for a whole response, because a large
@@ -194,10 +227,27 @@ Behind a reverse proxy, the proxy should close idle connections to
 ones (nginx 60 s, Traefik 90 s, Caddy 2 minutes). The metrics port has
 plain limits of 30 s for a request and for a response.
 
-A client that opens new connections as fast as its old ones are closed
-can still keep the site's port busy; the timeouts bound what each
-connection costs, not how many a single address opens. Limit connections
-per address in the reverse proxy or firewall if that matters to you.
+Many clients from many addresses can still keep the site's port busy;
+the timeouts bound what each connection costs, and the
+[limit per address](#connection-limit) applies only to one address at a
+time and not behind a reverse proxy. Limit connections per address in the
+reverse proxy or firewall if that matters to you.
+
+### Compression and requests
+
+After every build, `serve` stores a gzip copy (`name.gz`) next to each
+text file of the site, such as `index.html`, the JavaScript and CSS,
+`data/events.json` and the calendar feeds, and sends it to browsers that
+accept gzip. Files below 1 KiB and files that hardly shrink are left as
+they are. Compressing costs CPU once per build, not per request; the
+copies take some extra space in `.openlitfass-serve/`. A reverse proxy
+does not need to compress the site. If it does (Caddy `encode`, nginx
+`gzip`), it leaves responses that are already compressed alone.
+
+The site only answers `GET` and `HEAD`; other methods get
+`405 Method Not Allowed`. Paths longer than 2,048 bytes get
+`414 URI Too Long`. Both count as `4xx` in the
+[metrics](?page=monitoring#prometheus-metrics).
 
 ### File permissions
 
@@ -223,12 +273,69 @@ way. The `update-events.yml` workflow already passes `--user`.
 
 `serve` speaks plain HTTP. Put a reverse proxy in front of it for HTTPS
 (Caddy, Traefik, nginx). `serve` sets suitable cache headers itself: HTML
-pages, data and the service worker are revalidated on every request.
+pages, data and the service worker are revalidated on every request. It
+also sends [security headers](#security-headers).
 
 With Caddy, for example:
 
 ```
 calendar.example.org {
+	reverse_proxy localhost:8080
+}
+```
+
+### Security headers
+
+`serve` sends these headers with every file of the site:
+
+| Header | Value |
+|--------|-------|
+| `Content-Security-Policy` | the site's policy (see below) plus `frame-ancestors 'self'`; for `embed.html` `frame-ancestors *` |
+| `X-Frame-Options` | `SAMEORIGIN`, not for `embed.html` |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), payment=(), usb=()` |
+
+The policy allows scripts, stylesheets, data and fonts only from the site
+itself, inline styles, and images from the site and over `https:` (event
+images and map tiles stay at their source). The pages contain no inline
+scripts, so code slipped into an event from a feed could not run even if
+it got past the escaping. If the instance has a
+[custom script](?page=theming#custom-script), the policy also allows
+scripts and connections over `https:`, so that the script can load a
+statistics tool from its own host; inline scripts stay blocked.
+
+Every generated page also carries the policy as a
+`<meta http-equiv="Content-Security-Policy">` tag, so it applies on hosting
+that cannot set headers, such as [GitHub Pages](?page=github-pages).
+`frame-ancestors`, `X-Frame-Options` and the other headers work only as
+headers. If you serve the site with your own web server, send them there,
+for example with nginx:
+
+```nginx
+add_header X-Frame-Options "SAMEORIGIN" always;
+add_header Content-Security-Policy "frame-ancestors 'self'" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+add_header X-Content-Type-Options "nosniff" always;
+
+location = /embed.html {
+    add_header Content-Security-Policy "frame-ancestors *" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header X-Content-Type-Options "nosniff" always;
+}
+```
+
+`add_header` in a `location` replaces all headers of the enclosing block,
+hence the repetition. Leave out `X-Frame-Options` for `embed.html`, or
+other websites cannot embed the calendar ([Embedding](?page=embed)).
+
+HTTPS and HSTS are the reverse proxy's job: `serve` speaks plain HTTP and
+cannot tell whether the visitor came over HTTPS. With Caddy, HTTPS is
+automatic; HSTS takes one more line:
+
+```
+calendar.example.org {
+	header Strict-Transport-Security "max-age=31536000"
 	reverse_proxy localhost:8080
 }
 ```

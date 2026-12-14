@@ -34,6 +34,8 @@ request. openLitfass sites are static, so there are only these fixed files.
 - **Filter panel:** "Kalender → Termine abonnieren" offers "Alle Termine",
   and the chosen category first if exactly one category is selected.
 - **Place page:** "Abonnieren" offers the place's feed.
+- **[Embedded calendar](?page=embed):** the footer links to the feed that
+  matches the embed's filter, as a `webcal://` link.
 
 Each feed has two buttons. "In Kalender-App öffnen" opens a `webcal://` link,
 which the system hands to the default calendar app. "Link kopieren" copies
@@ -52,7 +54,10 @@ interval instead.
 - **UIDs:** `<event-id>@<host>`, where host is the host of `baseUrl` (or
   `openlitfass` without one). Event IDs do not depend on the source
   ([merging](?page=architecture)), so the UID stays the same when a second
-  source reports the event.
+  source reports the event. For an event joined by a
+  [fuzzy merge](?page=sources#differently-worded-titles), the UID is the
+  smallest of its id and its aliases, so it stays the same when another
+  source wins the merge.
 - **Cancelled events** stay in the feed with `STATUS:CANCELLED` and
   "Abgesagt: " in front of the title, so subscribers see the cancellation.
 - **Time zone:** times use the instance's `timezone` (`TZID`). The feed
