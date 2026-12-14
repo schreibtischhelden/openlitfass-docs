@@ -33,6 +33,11 @@ The front end is plain JavaScript, HTML and CSS with no framework, no npm
 and no build step. The back end depends only on the Go standard library and
 `golang.org/x/net`. New dependencies need a good reason.
 
+The site's Content Security Policy (`backend/internal/app/csp.go`) allows
+no inline scripts: put scripts in `web/js/`, never in `<script>` blocks or
+`on…` attributes of the pages or of HTML built in JavaScript. A test fails
+when a generated page contains an inline `<script>` block.
+
 ## Running locally
 
 With Go installed:
