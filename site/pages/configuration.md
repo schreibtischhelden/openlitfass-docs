@@ -55,6 +55,7 @@ also load a whole instance, from its folder, a ZIP or a public git repository
 | `issuesUrl` | – | the instance's own issue tracker for wrong events, missing sources or places |
 | `staticPages` | `false` | static event and place pages, pre-rendered start page ([SEO](?page=seo)); `OL_STATIC_PAGES` overrides it |
 | `sitemap` | `false` | `sitemap.xml` and `robots.txt`; needs `baseUrl` ([SEO](?page=seo)); `OL_SITEMAP_GENERATOR` overrides it |
+| `embed` | `false` | `embed.html`, an event list for iframes on other websites ([Embedding](?page=embed)); `OL_EMBED` overrides it |
 | `fetchIntervalMinutes` | `360` | `serve`: minutes between fetch runs; `0` = only serve; `OL_FETCH_INTERVAL` overrides it |
 | `fetchTimeoutMinutes` | `5` | time limit of a whole fetch run; the sources run one after another, so raise it for many or paced (`requestDelaySeconds`) sources; `OL_FETCH_TIMEOUT` overrides it |
 | `userAgentContact` | `baseUrl` | URL or `mailto:` address added to the [User-Agent](?page=sources#user-agent-and-robotstxt) of every source request, so site operators can see which instance fetches; `OL_USER_AGENT_CONTACT` overrides it |
@@ -138,6 +139,7 @@ variables have a matching command-line flag.
 | `OL_PUBLIC_DIR` | `-public` | `<instance>/.openlitfass-serve` | `serve`: build directory |
 | `OL_STATIC_PAGES` | `-static-pages` | `instance.json` `staticPages` (`false`) | static event and place pages, pre-rendered start page ([SEO](?page=seo)) |
 | `OL_SITEMAP_GENERATOR` | `-sitemap` | `instance.json` `sitemap` (`false`) | `sitemap.xml` and `robots.txt`; needs `baseUrl` ([SEO](?page=seo)) |
+| `OL_EMBED` | `-embed` | `instance.json` `embed` (`false`) | `embed.html`, an event list for iframes on other websites ([Embedding](?page=embed)) |
 | `OL_HTTP_CACHE` | – | `instance.json` `httpCache` (`true`) | `fetch`, `serve`: HTTP cache on or off ([HTTP cache](?page=sources#http-cache)) |
 | `OL_USER_AGENT_CONTACT` | – | `instance.json` `userAgentContact` (`baseUrl`) | `fetch`, `serve`: contact in the [User-Agent](?page=sources#user-agent-and-robotstxt), for example when a fork or a hosting service runs the fetch |
 | `OL_ALLOW_PRIVATE_ADDRESSES` | – | `instance.json` `allowPrivateAddresses` (`false`) | `fetch`, `serve`: sources may connect to loopback, private and link-local addresses ([Private and internal addresses](?page=sources#private-and-internal-addresses)) |
@@ -156,10 +158,10 @@ limits need a whole number of at least 1.
 ## Precedence
 
 These settings can be set both in `instance.json` and as an `OL_` variable:
-static pages, sitemap, fetch interval, fetch timeout, HTTP cache,
+static pages, sitemap, embedding, fetch interval, fetch timeout, HTTP cache,
 User-Agent contact, private addresses, events per source and connections. Each command takes the first of these that is set:
 
-1. the command-line flag (`-static-pages`, `-sitemap`, `-interval`);
+1. the command-line flag (`-static-pages`, `-sitemap`, `-embed`, `-interval`);
 2. the `OL_` variable (set means not empty);
 3. the field in `instance.json`;
 4. the default.
@@ -199,7 +201,7 @@ an empty list.
 ### build-site
 
 ```sh
-build-site [-web dir] [-out dir] [-static-pages] [-sitemap] [instance-dir]
+build-site [-web dir] [-out dir] [-static-pages] [-sitemap] [-embed] [instance-dir]
 ```
 
 Builds the static site into `-out` (default `<instance>/public`) from the
@@ -210,7 +212,7 @@ directory first, but only if it created it itself (marker file
 ### serve
 
 ```sh
-serve [-addr :8080] [-interval 6h] [-metrics-addr addr] [-health-addr addr] [-public dir] [-web dir] [-static-pages] [-sitemap] [instance-dir]
+serve [-addr :8080] [-interval 6h] [-metrics-addr addr] [-health-addr addr] [-public dir] [-web dir] [-static-pages] [-sitemap] [-embed] [instance-dir]
 ```
 
 Fetches and builds in a loop and serves the site and a minimal `/healthz`;

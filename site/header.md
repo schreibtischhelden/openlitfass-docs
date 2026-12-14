@@ -25,6 +25,7 @@
 - [Config UI ↗](https://config.openlitfass.org)
 - [Theming](?page=theming)
 - [Static pages and SEO](?page=seo)
+- [Embedding the calendar](?page=embed)
 
 #### Operation
 

@@ -100,6 +100,8 @@ visitor's IP address.
 If `site/custom-script.js` exists, every generated page loads it at the end
 of `<head>` with `defer`: the start page and, with static pages enabled,
 the event, list and place pages. Without the file, no script tag is added.
+The [embeddable list](?page=embed) (`embed.html`) never loads it, because
+it runs on other websites.
 It survives core updates, so it is the place for your own additions, for
 example privacy-friendly visitor statistics such as a self-hosted Plausible
 or Umami. The example instance contains this as a template,
