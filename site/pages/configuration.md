@@ -63,6 +63,7 @@ also load a whole instance, from its folder, a ZIP or a public git repository
 | `maxEventsPerSource` | `5000` | most events one source may contribute to a fetch run; a source with more keeps the ones with the earliest dates ([Limits per source](?page=sources#limits-per-source)); `OL_MAX_EVENTS_PER_SOURCE` overrides it |
 | `maxConnections` | `256` | `serve`: most connections held open on the site's port at a time ([Connection limit](?page=setup#connection-limit)); `OL_MAX_CONNECTIONS` overrides it |
 | `showVersion` | `false` | show the running openLitfass version in the footer ([Version in the footer](?page=updating#version-in-the-footer)) |
+| `fuzzyMerge` | `false` | also merge events from different sources whose titles are worded differently ([Differently worded titles](?page=sources#differently-worded-titles)) |
 
 The About page always links the openLitfass issue tracker for problems with
 the software. `issuesUrl` adds the instance's tracker for problems with its

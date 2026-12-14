@@ -50,6 +50,7 @@ public files of the built site, for example `https://weissens.ee/data/events.jso
 | `image` | optional `https` URL of the image at the source (only for sources with `"images": true`) |
 | `source` | the source whose version is shown |
 | `sources` | all contributing sources, the shown one first |
+| `aliases` | optional: earlier ids of events that a [fuzzy merge](?page=sources#differently-worded-titles) joined with this one; links to them lead here |
 | `ticketRequired`, `registrationRequired`, `familyFriendly`, `cancelled` | always set |
 | `place` | optional place reference from the source |
 

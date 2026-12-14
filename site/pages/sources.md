@@ -159,8 +159,45 @@ openLitfass merges them into **one** event.
 - The details show all contributing sources ("Quellen: A, B").
 - Events of one and the same source are never merged with each other.
 
-Matching is exact: rephrased titles ("Kiezchor: Weihnachtskonzert" and
-"Weihnachtskonzert des Kiezchors") are not recognised as the same event.
+By default, matching is exact: rephrased titles ("Kiezchor: Weihnachtskonzert"
+and "Weihnachtskonzert des Kiezchors") are not recognised as the same event.
+
+### Differently worded titles
+
+Aggregators and venues often word the same event differently: "Sweeney Todd"
+at the theatre, "Sweeney Todd: Kaisersaal-Spezial" in the city's culture
+calendar. With `"fuzzyMerge": true` in `instance.json`, openLitfass also
+merges such events. It is off by default, because every fuzzy rule can merge
+two events that only look alike.
+
+The fuzzy merge only compares events from **different sources** with the
+**same date and start time**, and never merges across different postcodes.
+It compares the significant words of the titles: lower case, umlauts unified,
+without articles and prepositions ("der", "und", "im" …), without words that
+only name the kind of event ("Konzert", "Premiere", "Lesung", "Spezial" …), and
+with a plural or genitive "s" ignored ("Kiezchors" = "Kiezchor"). Two events
+are the same when:
+
+1. one title is contained in the other and has at least two words:
+   "Hänsel und Gretel" and "Hänsel und Gretel: Kaisersaal-Spezial";
+2. they share at least two words and at least half of all their words:
+   "Kiezchor: Weihnachtskonzert" and "Weihnachtskonzert des Kiezchors";
+3. they share one word **and** the location agrees: the same postcode, the
+   same place reference, or one location name contains the other.
+   "Konzert Kirchenmusik der Universität" and "Frühbarocke Kirchenmusik" at
+   "Dom St. Nikolai" are merged; "Weihnachtskonzert" in the Marienkirche and
+   "Weihnachtskonzert des Gospelchors" in the Jacobikirche are not.
+
+If a match is not unique, nothing is merged. For example, "Führung" from one
+source would match both "Führung Altstadt" and "Führung Dom" from another.
+A duplicate is better than a lost event.
+
+The shown version follows `priority` as above. The id of the merged event is
+the one the winning source's event had. The ids the other events had before
+are kept as `aliases` in `data/events.json`, so links that were shared and
+events people starred keep working: the app opens the merged event for them,
+and with [static pages](?page=seo) `termine/<alias>.html` forwards to the
+event's page.
 
 ## Cancelled events
 
