@@ -422,7 +422,8 @@ the publisher's bandwidth and yours.
 
 - Only `GET` requests whose response carries `ETag` or `Last-Modified` are
   stored. Responses with `Cache-Control: no-store`, requests with
-  credentials, and responses over 16 MiB are not.
+  credentials, and responses over 4 MiB are not: for those a conditional
+  request saves little next to the disk space.
 - The `robots.txt` check comes first: a [blocked](#user-agent-and-robotstxt)
   source is never served from the cache.
 - A revalidation is still a request: [throttling](#request-throttling)
@@ -431,6 +432,16 @@ the publisher's bandwidth and yours.
   is deleted and the request is made in full.
 - After a run in which every source was tried, entries that the run did not
   use are deleted, so the cache only holds what the sources currently fetch.
+  After a run that ended at its time limit (`fetchTimeoutMinutes`), the
+  sources that did not get their turn keep their entries; only entries that
+  were not used for seven days are deleted.
+- After every run, complete or not, the cache is kept below its size limit
+  of 256 MiB: the entries used longest ago go first, those of the current
+  run last. Set the limit in MiB with `"httpCacheMaxMB"` in
+  [instance.json](?page=configuration#instancejson) or with
+  `OL_HTTP_CACHE_MAX_MB`. If the responses of a single run alone exceed it,
+  the log warns: raise the limit, or the next run downloads some of them in
+  full again.
 - The log says how many responses of a source came from the cache, and so
   does the metric `openlitfass_source_http_cache_hits`
   ([Monitoring](?page=monitoring#prometheus-metrics)).
