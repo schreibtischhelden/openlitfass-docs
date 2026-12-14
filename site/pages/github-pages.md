@@ -16,15 +16,16 @@ in `.github/workflows/update-events.yml`:
 
 ```yaml
 env:
-  IMAGE: ghcr.io/schreibtischhelden/openlitfass:0.4
   PAGES_DOMAIN: calendar.example.org   # written as CNAME
 
 # … steps "Fetch events", "Build site", "Commit and push if changed" …
 
       - name: Publish to branch pages
+        env:
+          TOKEN: ${{ github.token }}
         run: |
           cd public
-          rm -f .openlitfass-build
+          rm -rf .git .openlitfass-build
           touch .nojekyll
           echo "$PAGES_DOMAIN" > CNAME
           git init -q -b pages
@@ -32,9 +33,14 @@ env:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -q -m "Site build ${GITHUB_SHA::7}"
-          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" pages
+          git push -q --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" pages
 ```
 
+- The token is passed to this step only, like to "Commit and push if
+  changed": the image never sees a token that can write (see
+  [Run with GitHub Actions](?page=setup#run-with-github-actions)).
+- `public/` was written by the image, so a `.git` directory in it (hooks,
+  configuration) is removed before `git` runs there with the token.
 - `.nojekyll` stops GitHub from running Jekyll over the site.
 - `CNAME` contains the custom domain. Without a custom domain, leave out the
   `echo` line; the site is then served at
@@ -105,5 +111,7 @@ Expected: the four `185.199.10x.153` addresses, and `<owner>.github.io.`.
 ## Updates
 
 The site is rebuilt and published on every run of the workflow: every six
-hours, by hand, and on pushes that change content. A change to the image
-(a new openLitfass version) arrives with the next run.
+hours, by hand, and on pushes that change content. A new openLitfass
+version arrives as a Dependabot pull request
+([Updating](?page=updating#choosing-an-image-tag)); once merged, the next run
+uses it.

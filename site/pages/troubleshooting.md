@@ -102,7 +102,9 @@ example `:9090`) and scrape that port
 
 - **Push rejected:** someone pushed in the meantime. The next run resolves
   it; or pull and push again.
-- **Image cannot be pulled:** check the tag in `IMAGE`.
+- **Image cannot be pulled:** check the `FROM` line in
+  `.github/openlitfass/Dockerfile`; tag and digest must belong to the same
+  image.
 - **`fetch` stops with "load category registry":** `categories.json` is
   invalid; the message names the problem.
 
