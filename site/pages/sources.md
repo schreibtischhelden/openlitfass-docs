@@ -245,7 +245,7 @@ Where the image comes from: `IMAGE` or `ATTACH` in [iCalendar](?page=source-type
 the `image` rule in the [mapping](?page=field-mapping#target-fields) for `rss`,
 `json` and `html` (in RSS, for example, `enclosure@url`), and the `image`
 field in [inbox files](?page=inbox) (always kept). Only absolute `https`
-URLs are kept; anything else is dropped silently. When several sources report
+URLs without user information are kept; anything else is dropped silently. When several sources report
 the same event, the image comes from the shown version, otherwise from the
 next source that has one.
 
