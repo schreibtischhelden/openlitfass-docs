@@ -88,7 +88,8 @@ Tapping an event opens its details with a shareable URL (`/#<event-id>`):
   anzeigen" (show map) button. Map tiles are loaded only after a click, as
   plain images without cookies, no iframe and no map library. Both can be
   set to load always or never in the [settings](?page=settings);
-- "In Kalender" downloads the event as an `.ics` file;
+- "In Kalender" downloads the event as an `.ics` file
+  ([Calendar feeds](?page=calendar-feeds));
 - "Teilen" opens the system share sheet on mobile devices (Web Share API,
   only over HTTPS) or copies the link;
 - a link to the event's place, if it has one ([Places](?page=places)).
@@ -120,6 +121,13 @@ the content changes without sliding.
 Every card has a star. A filled star means the event is saved ("Gemerkt").
 Saved events are stored only in the visitor's browser; no account is needed
 and nothing is sent anywhere.
+
+## Subscribing
+
+"Termine abonnieren" in the filter panel and "Abonnieren" on a place page
+offer the matching [calendar feeds](?page=calendar-feeds): all events, the
+selected category, or the place. Calendar apps keep subscribed events up to
+date.
 
 ## Places
 
