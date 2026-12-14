@@ -159,8 +159,45 @@ openLitfass merges them into **one** event.
 - The details show all contributing sources ("Quellen: A, B").
 - Events of one and the same source are never merged with each other.
 
-Matching is exact: rephrased titles ("Kiezchor: Weihnachtskonzert" and
-"Weihnachtskonzert des Kiezchors") are not recognised as the same event.
+By default, matching is exact: rephrased titles ("Kiezchor: Weihnachtskonzert"
+and "Weihnachtskonzert des Kiezchors") are not recognised as the same event.
+
+### Differently worded titles
+
+Aggregators and venues often word the same event differently: "Sweeney Todd"
+at the theatre, "Sweeney Todd: Kaisersaal-Spezial" in the city's culture
+calendar. With `"fuzzyMerge": true` in `instance.json`, openLitfass also
+merges such events. It is off by default, because every fuzzy rule can merge
+two events that only look alike.
+
+The fuzzy merge only compares events from **different sources** with the
+**same date and start time**, and never merges across different postcodes.
+It compares the significant words of the titles: lower case, umlauts unified,
+without articles and prepositions ("der", "und", "im" …), without words that
+only name the kind of event ("Konzert", "Premiere", "Lesung", "Spezial" …), and
+with a plural or genitive "s" ignored ("Kiezchors" = "Kiezchor"). Two events
+are the same when:
+
+1. one title is contained in the other and has at least two words:
+   "Hänsel und Gretel" and "Hänsel und Gretel: Kaisersaal-Spezial";
+2. they share at least two words and at least half of all their words:
+   "Kiezchor: Weihnachtskonzert" and "Weihnachtskonzert des Kiezchors";
+3. they share one word **and** the location agrees: the same postcode, the
+   same place reference, or one location name contains the other.
+   "Konzert Kirchenmusik der Universität" and "Frühbarocke Kirchenmusik" at
+   "Dom St. Nikolai" are merged; "Weihnachtskonzert" in the Marienkirche and
+   "Weihnachtskonzert des Gospelchors" in the Jacobikirche are not.
+
+If a match is not unique, nothing is merged. For example, "Führung" from one
+source would match both "Führung Altstadt" and "Führung Dom" from another.
+A duplicate is better than a lost event.
+
+The shown version follows `priority` as above. The id of the merged event is
+the one the winning source's event had. The ids the other events had before
+are kept as `aliases` in `data/events.json`, so links that were shared and
+events people starred keep working: the app opens the merged event for them,
+and with [static pages](?page=seo) `termine/<alias>.html` forwards to the
+event's page.
 
 ## Cancelled events
 
@@ -208,7 +245,7 @@ Where the image comes from: `IMAGE` or `ATTACH` in [iCalendar](?page=source-type
 the `image` rule in the [mapping](?page=field-mapping#target-fields) for `rss`,
 `json` and `html` (in RSS, for example, `enclosure@url`), and the `image`
 field in [inbox files](?page=inbox) (always kept). Only absolute `https`
-URLs are kept; anything else is dropped silently. When several sources report
+URLs without user information are kept; anything else is dropped silently. When several sources report
 the same event, the image comes from the shown version, otherwise from the
 next source that has one.
 
@@ -347,7 +384,8 @@ openLitfass keeps its load on each site low, for every source and without
 any setting:
 
 - **One request at a time per host.** Sources on the same site never fetch
-  in parallel; a request counts until its response has been read.
+  in parallel; a request counts until its response has been read. Sources
+  of different sites may run at the same time, at most four.
 - **`Crawl-delay`.** If the site's `robots.txt` sets a `Crawl-delay` for
   `openLitfass` (or `*`), requests to that host start at least that many
   seconds apart, also across sources and redirects. Values above 60 seconds
@@ -385,7 +423,8 @@ the publisher's bandwidth and yours.
 
 - Only `GET` requests whose response carries `ETag` or `Last-Modified` are
   stored. Responses with `Cache-Control: no-store`, requests with
-  credentials, and responses over 16 MiB are not.
+  credentials, and responses over 4 MiB are not: for those a conditional
+  request saves little next to the disk space.
 - The `robots.txt` check comes first: a [blocked](#user-agent-and-robotstxt)
   source is never served from the cache.
 - A revalidation is still a request: [throttling](#request-throttling)
@@ -394,6 +433,16 @@ the publisher's bandwidth and yours.
   is deleted and the request is made in full.
 - After a run in which every source was tried, entries that the run did not
   use are deleted, so the cache only holds what the sources currently fetch.
+  After a run that ended at its time limit (`fetchTimeoutMinutes`), the
+  sources that did not get their turn keep their entries; only entries that
+  were not used for seven days are deleted.
+- After every run, complete or not, the cache is kept below its size limit
+  of 256 MiB: the entries used longest ago go first, those of the current
+  run last. Set the limit in MiB with `"httpCacheMaxMB"` in
+  [instance.json](?page=configuration#instancejson) or with
+  `OL_HTTP_CACHE_MAX_MB`. If the responses of a single run alone exceed it,
+  the log warns: raise the limit, or the next run downloads some of them in
+  full again.
 - The log says how many responses of a source came from the cache, and so
   does the metric `openlitfass_source_http_cache_hits`
   ([Monitoring](?page=monitoring#prometheus-metrics)).
@@ -501,7 +550,13 @@ update take place until you remove it.
 A single broken source never breaks the run:
 
 - each source has its own timeout (20 seconds, `timeoutSeconds` raises it),
-  so a hanging server does not use up the time of the others;
+  and up to four hosts are fetched at the same time, so a hanging server
+  does not use up the time of the others;
+- once a source of a host runs into its timeout, the host's remaining
+  sources are skipped for that run: they fail with a log line
+  (`skipped: … did not answer source … in time earlier in this run`), count
+  as failed in the [status](#health-status) and the metrics, and keep their
+  events from the previous run; the next run tries the host again;
 - a response may be at most 16 MiB, counted after decompression; a larger
   one is an error of that source and nothing of it is read into memory;
 - what one source contributes to a run is limited

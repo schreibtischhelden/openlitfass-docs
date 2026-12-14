@@ -11,12 +11,64 @@ The image tag decides how closely an instance follows the core:
 | Tag | Gets | For |
 |---|---|---|
 | `:latest` | every commit on `main` | trying new features early |
-| `:0.4` | every patch release of 0.4 | most instances (recommended) |
+| `:0.4` | every patch release of 0.4 | servers that pull by themselves |
 | `:0.4.0` | exactly this release | fully reproducible runs |
 | `:sha-<commit>` | exactly one build of `main` | pinning an unreleased state |
 
-Set the tag in `IMAGE` in `update-events.yml`, or in the `docker run` command
+A tag can be moved to another image; a digest (`@sha256:…`) cannot. The
+template's GitHub Actions workflow therefore pins both, in
+`.github/openlitfass/Dockerfile` (recommended):
+
+```dockerfile
+FROM ghcr.io/schreibtischhelden/openlitfass:0.4.0@sha256:…
+```
+
+The workflow reads the image from this line; nothing is built. Dependabot
+(`.github/dependabot.yml`, ecosystem `docker`) checks it weekly and opens a
+pull request with the new version and digest, 7 days after a release
+(cooldown: a compromised release is usually found and pulled by then). Without
+Dependabot, look up the digest with
+`docker buildx imagetools inspect ghcr.io/schreibtischhelden/openlitfass:0.4.0`.
+
+For a container on your own server, set the tag in the `docker run` command
 or Compose file.
+
+## Verifying an image
+
+Every image pushed from `main` or a version tag comes with a signed
+build-provenance attestation: a statement, signed through Sigstore with the
+identity of the GitHub Actions run, that this repository's `image.yml`
+workflow built exactly this image from a given commit. To check an image
+before you use it, run the [GitHub CLI](https://cli.github.com/):
+
+```sh
+gh attestation verify oci://ghcr.io/schreibtischhelden/openlitfass:0.4 \
+  -R schreibtischhelden/openlitfass
+```
+
+The command looks up the image's digest, fetches the attestation and checks
+its signature, the repository and the workflow. It ends with a success
+message and lists the commit and workflow that built the image; it fails if
+the image was not built by this repository. Add `--format json` for the full
+statement, for example to read the commit (`sourceRepositoryDigest`).
+
+To make sure a pinned image is the one you checked, pin it by digest, for
+example `ghcr.io/schreibtischhelden/openlitfass@sha256:…`; the digest is
+printed by `docker pull`.
+
+The image index also carries an SPDX software bill of materials (SBOM) and
+BuildKit provenance for each platform. Read them with Docker Buildx:
+
+```sh
+docker buildx imagetools inspect ghcr.io/schreibtischhelden/openlitfass:0.4 \
+  --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/schreibtischhelden/openlitfass:0.4 \
+  --format '{{ json .Provenance }}'
+```
+
+Images built before 0.13.0 have no attestation and no SBOM. Every pushed
+image is also scanned with Trivy for both platforms; the result is in the
+run of the [Image workflow](https://github.com/schreibtischhelden/openlitfass/actions/workflows/image.yml).
 
 ## Updating to a new release
 
@@ -25,9 +77,11 @@ or Compose file.
    Changes that require action in an instance are listed under *Breaking
    changes*.
 2. Make those changes in the instance, if any.
-3. Change the image tag, for example from `:0.3` to `:0.4`.
-4. GitHub Actions: commit and push; the next run uses the new image. Run the
-   workflow by hand to check right away. Container: pull and restart:
+3. GitHub Actions: merge the Dependabot pull request, or change the `FROM`
+   line in `.github/openlitfass/Dockerfile` (version and digest) yourself.
+   Container: change the image tag, for example from `:0.3` to `:0.4`.
+4. GitHub Actions: the next run uses the new image; the push of the
+   `Dockerfile` starts one. Container: pull and restart:
 
    ```sh
    docker pull ghcr.io/schreibtischhelden/openlitfass:0.4
@@ -95,5 +149,7 @@ with the installed app may need to close and reopen it once.
 
 Security fixes go into `main` and the next release. Instances on `:latest`
 receive them with the next run; instances on a pinned tag should move to the
-newest release. See the
+newest release. With the template's workflow, Dependabot proposes a release
+only after 7 days (cooldown); for a security release, change the `FROM` line
+in `.github/openlitfass/Dockerfile` yourself instead of waiting. See the
 [security policy](https://github.com/schreibtischhelden/openlitfass/security/policy).
