@@ -64,6 +64,12 @@ Without JavaScript the list shows all events of the page, unfiltered.
   calendar ([Theming](?page=theming)).
 - Links open the event in the full calendar in a new tab; a footer links
   to the whole calendar.
+- A subscribe link in the footer adds the events to the visitor's calendar
+  app ([calendar feeds](?page=calendar-feeds)). It offers the feed of the
+  one category (`kategorie`) or place (`ort` with a place `id`) the embed
+  is filtered by, else all events; `tage` and `anzahl` don't change it.
+  Without calendar feeds, for example before the first fetch, there is no
+  link.
 
 `build-site` renders the list when it builds the site, so it is as current
 as the last fetch, and it works on static hosting such as
