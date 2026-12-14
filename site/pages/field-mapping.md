@@ -80,7 +80,7 @@ date.
 | `description` | description; paragraphs are kept, truncated at 1,200 characters |
 | `category` | category, translated with `categoryMap` ([Categories](?page=categories)) |
 | `organizer` | organiser |
-| `url` | link to the event |
+| `url` | link to the event; only plain `http`/`https` URLs (or `mailto:`) are kept, a link with user information such as `https://user:pass@host/` is dropped and the event falls back to its own page |
 | `image` | URL of the event image; kept only with `"images": true` on the source ([Event images](?page=sources#event-images)) |
 | `locationName`, `locationAddress` | venue and address |
 | `placeRef` | place reference for sources with several venues ([Places](?page=places)) |

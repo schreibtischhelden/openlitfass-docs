@@ -29,7 +29,10 @@ with a form.
       "season": "",
       "hours": "Tu-Sa 18:00-23:00; PH off",
       "match": ["Delphi"],
-      "refs": ["osm:way/123456"]
+      "refs": ["osm:way/123456"],
+      "origin": {
+        "hours": { "name": "OpenStreetMap", "url": "https://www.openstreetmap.org/way/123456", "checked": "2026-11-22" }
+      }
     }
   ],
   "publicHolidays": "feiertage"
@@ -42,12 +45,13 @@ with a form.
 | `id` | required; lower-case letters, digits and hyphens; part of the URL |
 | `name` | required |
 | `type` | required; one of the `types` |
-| `description`, `address`, `url` | shown on the place page |
+| `description`, `address`, `url` | shown on the place page; `url` must be a plain `http` or `https` address without user information (`user:pass@host`), otherwise the file is rejected |
 | `lat`, `lon` | coordinates for the map link and the map snippet |
 | `openingHours`, `season` | free text |
 | `hours` | opening hours in OpenStreetMap syntax, see [Opening hours](#opening-hours) |
 | `match` | terms that link events by their location; default: the name |
 | `refs` | further identifiers of the place, see below |
+| `origin` | where single details come from, see [Sources of place details](#sources-of-place-details) |
 | `publicHolidays` | top level: the day list in `holidays.json` that `PH` in `hours` stands for |
 
 `build-site` checks the file and writes `data/places.json`. A broken
@@ -108,6 +112,46 @@ Uhr", "Geschlossen · öffnet morgen um 10:00 Uhr"), computed in the browser
 in the instance's `timezone`. The static place page shows the week without
 the live status. `openingHours` and `season` are still shown as before, for
 example for notes such as "Kasse eine Stunde vor Vorstellungsbeginn".
+
+## Sources of place details
+
+`origin` says where a place's details come from, so visitors can judge how
+reliable they are and where to check them. It maps a field name to its
+source:
+
+```json
+"origin": {
+  "hours": {
+    "name": "OpenStreetMap",
+    "url": "https://www.openstreetmap.org/way/123456",
+    "checked": "2026-11-22",
+    "unconfirmed": true
+  },
+  "openingHours": { "name": "Notice at the entrance", "checked": "2026-10-01" }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| key | the detail the source is for: `address`, `description`, `hours`, `openingHours`, `season` or `url` |
+| `name` | required; the source, at most 100 characters |
+| `url` | optional; a link to the source, an absolute `http` or `https` URL |
+| `checked` | optional; the day (`YYYY-MM-DD`) the detail was last compared with the source |
+| `unconfirmed` | optional; `true` marks a detail that nothing else backs up yet |
+
+If several details share a source, repeat it for each of them. `build-site`
+stops with an error that names the place and the key if the key is not one of
+the above, the place has no value for that field, `name` is missing, `url` is
+not an absolute `http(s)` URL or `checked` is not a valid date. `checked` may
+not lie in the future; one day of tolerance (in the instance's `timezone`)
+allows builds just after midnight or on runners in another time zone.
+
+**Display:** the place page in the app and the static place page show a small
+line under the detail, for example "Quelle: OpenStreetMap, geprüft am
+22.11.2026", with the name linked to `url`. An `unconfirmed` detail is marked
+"Unbestätigt" in front of it. Sources for the description and the website are
+shown below the buttons ("Website – Quelle: …"). Prefer `unconfirmed` over
+writing "not confirmed" into the text itself.
 
 ## Which place an event belongs to
 
