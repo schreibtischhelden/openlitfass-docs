@@ -8,6 +8,7 @@ public files of the built site, for example `https://weissens.ee/data/events.jso
 
 ```json
 {
+  "format": 1,
   "generatedAt": "2026-07-05T15:40:00Z",
   "events": [
     {
@@ -37,6 +38,7 @@ public files of the built site, for example `https://weissens.ee/data/events.jso
 
 | Field | Meaning |
 |---|---|
+| `format` | version of this file format, currently `1`; missing in files written before v0.13.0, which are format 1 |
 | `generatedAt` | time of the run; ignored by the front end |
 | `id` | stable ID ([Event IDs](?page=architecture#event-ids)) |
 | `title`, `description` | text; the description keeps its paragraphs |
@@ -53,8 +55,15 @@ public files of the built site, for example `https://weissens.ee/data/events.jso
 | `aliases` | optional: earlier ids of events that a [fuzzy merge](?page=sources#differently-worded-titles) joined with this one; links to them lead here |
 | `ticketRequired`, `registrationRequired`, `familyFriendly`, `cancelled` | always set |
 | `place` | optional place reference from the source |
+| `imported` | only present, as `true`, on events taken over from another instance ([openLitfass instances](?page=source-types#openlitfass-instances)) that no other source of this instance reports |
 
 Events are sorted by date and start time. Past events are not included.
+
+`format` changes only when a change would make an older reader misread the
+file, for example a field that changes its meaning. New optional fields
+don't change it, so readers should ignore fields they don't know. An
+instance that reads another instance's file refuses a newer format with an
+error instead of guessing.
 
 In the built site, `build-site` adds **`placeId`**, the resolved place
 ([Places](?page=places#which-place-an-event-belongs-to)). The file in the

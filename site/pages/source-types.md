@@ -3,8 +3,9 @@
 Every source file has a `type`. Prefer them in this order: a source with a
 standard format (`ical`) needs no mapping and breaks least; `rss` and `json`
 need a [field mapping](?page=field-mapping); `html` reads the page layout and
-breaks when the layout changes. Templates for every type are in the example
-instance's `sources/` directory.
+breaks when the layout changes. To take over the events of another
+openLitfass instance, use [`openlitfass`](#openlitfass-instances). Templates
+for every type are in the example instance's `sources/` directory.
 
 For platforms that many sites share, the core ships [presets](#presets): the
 source file then only names the preset and a few parameters. Listings that
@@ -292,6 +293,63 @@ reads that endpoint directly.
 > are local times. The `wcs` type therefore reads them as the instance's local
 > time. This is a verified quirk of this plugin, not a rule: for every new
 > source, compare a few times with the website.
+
+## openLitfass instances
+
+The `openlitfass` type takes over the events of another openLitfass instance,
+for example a neighbouring district whose calendar lists events near the
+boundary. It reads the files that every instance publishes:
+`data/events.json` ([Data formats](?page=data-formats#eventsjson)) and, for
+the time zone and the link back, `data/site.json`. No mapping is needed.
+
+```json
+{
+  "label": "Kalender Nachbarkiez",
+  "type": "openlitfass",
+  "url": "https://nachbarkiez.example.org",
+  "priority": -1,
+  "daysAhead": 60,
+  "include": [{ "field": "location", "regex": "\\b1308[68]\\b" }]
+}
+```
+
+- **`url`** is the other instance's site, also when it lives under a path
+  (`https://user.github.io/kiez`).
+- **The sync is ongoing:** every run reads the current file, so changed,
+  cancelled and removed events follow the other instance. Thanks to the
+  [HTTP cache](?page=sources#http-cache), an unchanged file costs one
+  short request.
+- **Events only.** Title, description, categories, attributes, price,
+  location and link are taken over; the other instance's place references
+  are not, because they point into its `places.json`. The event is matched
+  to a place of this instance by its match terms, or set `place`
+  ([Linking events to places](?page=sources#linking-events-to-places)).
+- **Filters:** the categories are the same in every instance, so
+  `categoryFilter` works without a `categoryMap`. To keep only events in an
+  area, filter the address by postcode with `include`, as in the example.
+- **Duplicates:** an event that a source of this instance also reports is
+  merged as usual
+  ([Sources](?page=sources#the-same-event-from-several-sources)). Set a
+  lower `priority` than your own sources, so that their version is shown.
+- **Origin:** the event shows the source's `label`; `homepage` defaults to
+  the other instance's `url`. An event without its own link links to the
+  event on the other instance.
+  The other instance's `aliases` (earlier ids of its events) are not taken
+  over: this instance builds its own ids.
+- **One hop only:** events that the other instance itself took over from a
+  third instance (`"imported": true`) are skipped. An event therefore never
+  travels on from instance to instance, and it can't come back after it was
+  removed at its origin.
+- **Time zones:** if the other instance runs in a different time zone, the
+  times are converted to this instance's.
+- **Fairness:** the requests go through the same client as every other
+  source: [`robots.txt`](?page=sources#user-agent-and-robotstxt) and the
+  [other opt-outs](?page=sources#other-opt-out-signals) apply, and the
+  requests are [throttled](?page=sources#request-throttling) per host. An
+  instance that doesn't want to be taken over can disallow `/data/` for
+  openLitfass in its `robots.txt`.
+- A file written by a newer openLitfass in a format this version doesn't
+  know fails the source with an error that asks you to update.
 
 ## Steps
 
