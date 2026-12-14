@@ -34,6 +34,8 @@ request. openLitfass sites are static, so there are only these fixed files.
 - **Filter panel:** "Kalender → Termine abonnieren" offers "Alle Termine",
   and the chosen category first if exactly one category is selected.
 - **Place page:** "Abonnieren" offers the place's feed.
+- **[Embedded calendar](?page=embed):** the footer links to the feed that
+  matches the embed's filter, as a `webcal://` link.
 
 Each feed has two buttons. "In Kalender-App öffnen" opens a `webcal://` link,
 which the system hands to the default calendar app. "Link kopieren" copies
