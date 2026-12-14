@@ -33,6 +33,43 @@ Dependabot, look up the digest with
 For a container on your own server, set the tag in the `docker run` command
 or Compose file.
 
+## Verifying an image
+
+Every image pushed from `main` or a version tag comes with a signed
+build-provenance attestation: a statement, signed through Sigstore with the
+identity of the GitHub Actions run, that this repository's `image.yml`
+workflow built exactly this image from a given commit. To check an image
+before you use it, run the [GitHub CLI](https://cli.github.com/):
+
+```sh
+gh attestation verify oci://ghcr.io/schreibtischhelden/openlitfass:0.4 \
+  -R schreibtischhelden/openlitfass
+```
+
+The command looks up the image's digest, fetches the attestation and checks
+its signature, the repository and the workflow. It ends with a success
+message and lists the commit and workflow that built the image; it fails if
+the image was not built by this repository. Add `--format json` for the full
+statement, for example to read the commit (`sourceRepositoryDigest`).
+
+To make sure a pinned image is the one you checked, pin it by digest, for
+example `ghcr.io/schreibtischhelden/openlitfass@sha256:…`; the digest is
+printed by `docker pull`.
+
+The image index also carries an SPDX software bill of materials (SBOM) and
+BuildKit provenance for each platform. Read them with Docker Buildx:
+
+```sh
+docker buildx imagetools inspect ghcr.io/schreibtischhelden/openlitfass:0.4 \
+  --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/schreibtischhelden/openlitfass:0.4 \
+  --format '{{ json .Provenance }}'
+```
+
+Images built before 0.13.0 have no attestation and no SBOM. Every pushed
+image is also scanned with Trivy for both platforms; the result is in the
+run of the [Image workflow](https://github.com/schreibtischhelden/openlitfass/actions/workflows/image.yml).
+
 ## Updating to a new release
 
 1. Read the release notes of every version between yours and the new one:
