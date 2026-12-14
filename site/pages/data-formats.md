@@ -46,7 +46,7 @@ public files of the built site, for example `https://weissens.ee/data/events.jso
 | `categories` | optional: every category of the event, translated with `categoryMap` ([several categories](?page=categories#several-categories-per-event)) |
 | `date` | `YYYY-MM-DD`, in the instance's time zone |
 | `startTime`, `endTime` | `HH:MM`, in the instance's time zone; empty start time = all-day |
-| `location` | `name`, `address`, optionally `lat` and `lng` |
+| `location` | `name`, `address`, optionally `lat` and `lng` in degrees: from the source (iCalendar `GEO`) or, for an event taken over from another instance, from its place there |
 | `price` | `free` and `amount` in euros; `free: false` with `amount: null` = unknown |
 | `organizer`, `url` | optional |
 | `image` | optional `https` URL of the image at the source (only for sources with `"images": true`) |

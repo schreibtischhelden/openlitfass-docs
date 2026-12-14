@@ -100,6 +100,7 @@ type-specific ones in [Source types](?page=source-types).
 | `categoryRules` | all | `[{ "field": …, "regex": …, "category": … }]`, first match wins |
 | `categories` | all | deprecated: category allowlist, use `categoryFilter` |
 | `include`, `exclude` | all | `[{ "field": …, "regex": … }]`; the field `category` is deprecated |
+| `area` | all | `{ "lat": …, "lng": …, "radiusKm": … }`, keep only events within the radius ([details](?page=sources#area)) |
 | `place` | all | place `id` or ref for every event |
 | `familyFriendly` | `ical`, `wcs` | every event is family-friendly |
 | `organizer` | `ical`, `wcs` | organiser if the source has none |

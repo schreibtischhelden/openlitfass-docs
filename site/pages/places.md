@@ -46,7 +46,7 @@ with a form.
 | `name` | required |
 | `type` | required; one of the `types` |
 | `description`, `address`, `url` | shown on the place page; `url` must be a plain `http` or `https` address without user information (`user:pass@host`), otherwise the file is rejected |
-| `lat`, `lon` | coordinates for the map link and the map snippet |
+| `lat`, `lon` | coordinates for the map link, the map snippet and the [`area`](?page=sources#area) of sources |
 | `openingHours`, `season` | free text |
 | `hours` | opening hours in OpenStreetMap syntax, see [Opening hours](#opening-hours) |
 | `match` | terms that link events by their location; default: the name |
