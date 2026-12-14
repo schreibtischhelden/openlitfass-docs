@@ -77,8 +77,8 @@ type-specific ones in [Source types](?page=source-types).
 
 | Field | Types | Meaning |
 |---|---|---|
-| `type` | all | `rss`, `json`, `ical`, `html`, `wcs` |
-| `url` | all | feed, API, page, or site base URL (`wcs`) |
+| `type` | all | `rss`, `json`, `ical`, `html`, `wcs`, `openlitfass` |
+| `url` | all | feed, API, page, or site base URL (`wcs`, `openlitfass`) |
 | `preset`, `params` | all | [preset](?page=source-types#presets) and its parameters |
 | `name` | all | identifier; default: file name |
 | `label` | all | display name |
