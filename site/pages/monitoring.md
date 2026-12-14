@@ -19,6 +19,40 @@ Without `OL_METRICS_ADDR` the second port does not exist: there are no
 metrics and no detailed status, only the log. `serve` says which case
 applies in one log line at start.
 
+## Switching endpoints off
+
+Each of the three endpoints can be switched off, in `instance.json` or with
+an `OL_` variable, which wins when both are set
+([Precedence](?page=configuration#precedence)). All three are on by
+default.
+
+| `instance.json` | Variable | Switched off |
+|---|---|---|
+| `publicHealthz` | `OL_PUBLIC_HEALTHZ` | `/healthz` on the public port answers `404`, like any missing page |
+| `metrics` | `OL_METRICS` | `/metrics` on the metrics port answers `404` |
+| `detailedStatus` | `OL_DETAILED_STATUS` | `/healthz` on the metrics port answers `404` |
+
+```json
+{
+  "publicHealthz": false,
+  "detailedStatus": false
+}
+```
+
+`metrics` and `detailedStatus` only matter when `OL_METRICS_ADDR` opens the
+metrics port. With both off, `serve` does not open it at all. The address
+itself is set only in the environment, since it belongs to the container
+and its published ports, not to the instance.
+
+Switching off `publicHealthz` hides the endpoint from visitors without
+breaking the image's `HEALTHCHECK`, which asks the port of `OL_HEALTH_ADDR`
+(see [Health endpoint](?page=monitoring#health-endpoint)). Checks from
+outside the container that ask the public port, such as a reverse proxy or
+an uptime monitor, need another target first: the metrics port, with
+`detailedStatus` left on. If `OL_HEALTH_ADDR` is set to nothing as well,
+no `/healthz` is left: `serve` still starts, but logs a warning, and the
+`HEALTHCHECK` reports the container as unhealthy.
+
 ## Source status
 
 Whether a source still works is written into its own file after every
