@@ -384,7 +384,8 @@ openLitfass keeps its load on each site low, for every source and without
 any setting:
 
 - **One request at a time per host.** Sources on the same site never fetch
-  in parallel; a request counts until its response has been read.
+  in parallel; a request counts until its response has been read. Sources
+  of different sites may run at the same time, at most four.
 - **`Crawl-delay`.** If the site's `robots.txt` sets a `Crawl-delay` for
   `openLitfass` (or `*`), requests to that host start at least that many
   seconds apart, also across sources and redirects. Values above 60 seconds
@@ -549,7 +550,13 @@ update take place until you remove it.
 A single broken source never breaks the run:
 
 - each source has its own timeout (20 seconds, `timeoutSeconds` raises it),
-  so a hanging server does not use up the time of the others;
+  and up to four hosts are fetched at the same time, so a hanging server
+  does not use up the time of the others;
+- once a source of a host runs into its timeout, the host's remaining
+  sources are skipped for that run: they fail with a log line
+  (`skipped: … did not answer source … in time earlier in this run`), count
+  as failed in the [status](#health-status) and the metrics, and keep their
+  events from the previous run; the next run tries the host again;
 - a response may be at most 16 MiB, counted after decompression; a larger
   one is an error of that source and nothing of it is read into memory;
 - what one source contributes to a run is limited
