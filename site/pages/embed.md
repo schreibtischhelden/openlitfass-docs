@@ -81,7 +81,10 @@ as the last fetch, and it works on static hosting such as
 - The other website runs none of the instance's code: the iframe keeps the
   two pages apart, and the host needs no exception in its own Content
   Security Policy.
-- `serve` sends `Content-Security-Policy: frame-ancestors *` for
-  `embed.html`, so any website may show it. If you serve the site with
-  your own web server, make sure it doesn't forbid framing `embed.html`
-  (`X-Frame-Options` or `frame-ancestors`).
+- `serve` sends `frame-ancestors *` in the Content Security Policy of
+  `embed.html`, so any website may show it. All other pages may only be
+  framed by the site itself (`frame-ancestors 'self'`,
+  `X-Frame-Options: SAMEORIGIN`; see
+  [Security headers](?page=setup#security-headers)). If you serve the site
+  with your own web server, make sure it doesn't forbid framing
+  `embed.html` (`X-Frame-Options` or `frame-ancestors`).

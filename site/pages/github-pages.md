@@ -99,6 +99,14 @@ In the repository: *Settings → Pages*:
 3. Tick *Enforce HTTPS* once GitHub has issued the certificate, usually after
    a few minutes, occasionally up to 24 hours.
 
+GitHub Pages cannot send your own headers. The pages carry their Content
+Security Policy as a meta tag, so it applies anyway; protection against
+framing by other websites (`frame-ancestors`, `X-Frame-Options`) and HSTS
+need headers and are missing on GitHub Pages
+([Security headers](?page=setup#security-headers)). If that matters to
+you, put the site behind a CDN that can add headers, or run it as a
+container.
+
 ## Checking
 
 ```sh

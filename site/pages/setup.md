@@ -223,12 +223,69 @@ way. The `update-events.yml` workflow already passes `--user`.
 
 `serve` speaks plain HTTP. Put a reverse proxy in front of it for HTTPS
 (Caddy, Traefik, nginx). `serve` sets suitable cache headers itself: HTML
-pages, data and the service worker are revalidated on every request.
+pages, data and the service worker are revalidated on every request. It
+also sends [security headers](#security-headers).
 
 With Caddy, for example:
 
 ```
 calendar.example.org {
+	reverse_proxy localhost:8080
+}
+```
+
+### Security headers
+
+`serve` sends these headers with every file of the site:
+
+| Header | Value |
+|--------|-------|
+| `Content-Security-Policy` | the site's policy (see below) plus `frame-ancestors 'self'`; for `embed.html` `frame-ancestors *` |
+| `X-Frame-Options` | `SAMEORIGIN`, not for `embed.html` |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), payment=(), usb=()` |
+
+The policy allows scripts, stylesheets, data and fonts only from the site
+itself, inline styles, and images from the site and over `https:` (event
+images and map tiles stay at their source). The pages contain no inline
+scripts, so code slipped into an event from a feed could not run even if
+it got past the escaping. If the instance has a
+[custom script](?page=theming#custom-script), the policy also allows
+scripts and connections over `https:`, so that the script can load a
+statistics tool from its own host; inline scripts stay blocked.
+
+Every generated page also carries the policy as a
+`<meta http-equiv="Content-Security-Policy">` tag, so it applies on hosting
+that cannot set headers, such as [GitHub Pages](?page=github-pages).
+`frame-ancestors`, `X-Frame-Options` and the other headers work only as
+headers. If you serve the site with your own web server, send them there,
+for example with nginx:
+
+```nginx
+add_header X-Frame-Options "SAMEORIGIN" always;
+add_header Content-Security-Policy "frame-ancestors 'self'" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+add_header X-Content-Type-Options "nosniff" always;
+
+location = /embed.html {
+    add_header Content-Security-Policy "frame-ancestors *" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header X-Content-Type-Options "nosniff" always;
+}
+```
+
+`add_header` in a `location` replaces all headers of the enclosing block,
+hence the repetition. Leave out `X-Frame-Options` for `embed.html`, or
+other websites cannot embed the calendar ([Embedding](?page=embed)).
+
+HTTPS and HSTS are the reverse proxy's job: `serve` speaks plain HTTP and
+cannot tell whether the visitor came over HTTPS. With Caddy, HTTPS is
+automatic; HSTS takes one more line:
+
+```
+calendar.example.org {
+	header Strict-Transport-Security "max-age=31536000"
 	reverse_proxy localhost:8080
 }
 ```
