@@ -334,6 +334,8 @@ the time zone and the link back, `data/site.json`. No mapping is needed.
 - **Origin:** the event shows the source's `label`; `homepage` defaults to
   the other instance's `url`. An event without its own link links to the
   event on the other instance.
+  The other instance's `aliases` (earlier ids of its events) are not taken
+  over: this instance builds its own ids.
 - **One hop only:** events that the other instance itself took over from a
   third instance (`"imported": true`) are skipped. An event therefore never
   travels on from instance to instance, and it can't come back after it was
