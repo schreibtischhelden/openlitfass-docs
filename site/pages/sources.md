@@ -197,7 +197,10 @@ the one the winning source's event had. The ids the other events had before
 are kept as `aliases` in `data/events.json`, so links that were shared and
 events people starred keep working: the app opens the merged event for them,
 and with [static pages](?page=seo) `termine/<alias>.html` forwards to the
-event's page.
+event's page. If the winning source later stops listing the event while
+another source still does, the event takes the remaining event's id, and the
+former id stays as an alias. No id published for an upcoming event stops
+working. Aliases go when their event is past.
 
 ## Cancelled events
 

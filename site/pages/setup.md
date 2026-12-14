@@ -233,6 +233,22 @@ the timeouts bound what each connection costs, and the
 time and not behind a reverse proxy. Limit connections per address in the
 reverse proxy or firewall if that matters to you.
 
+### Compression and requests
+
+After every build, `serve` stores a gzip copy (`name.gz`) next to each
+text file of the site, such as `index.html`, the JavaScript and CSS,
+`data/events.json` and the calendar feeds, and sends it to browsers that
+accept gzip. Files below 1 KiB and files that hardly shrink are left as
+they are. Compressing costs CPU once per build, not per request; the
+copies take some extra space in `.openlitfass-serve/`. A reverse proxy
+does not need to compress the site. If it does (Caddy `encode`, nginx
+`gzip`), it leaves responses that are already compressed alone.
+
+The site only answers `GET` and `HEAD`; other methods get
+`405 Method Not Allowed`. Paths longer than 2,048 bytes get
+`414 URI Too Long`. Both count as `4xx` in the
+[metrics](?page=monitoring#prometheus-metrics).
+
 ### File permissions
 
 The image runs as the unprivileged user `65532:65532`. `serve` writes to the
