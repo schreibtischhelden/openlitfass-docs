@@ -66,6 +66,7 @@ also load a whole instance, from its folder, a ZIP or a public git repository
 | `metrics` | `true` | `serve`: `/metrics` on the metrics port, if `OL_METRICS_ADDR` opens one ([Switching endpoints off](?page=monitoring#switching-endpoints-off)); `OL_METRICS` overrides it |
 | `detailedStatus` | `true` | `serve`: the detailed `/healthz` on the metrics port, if `OL_METRICS_ADDR` opens one ([Switching endpoints off](?page=monitoring#switching-endpoints-off)); `OL_DETAILED_STATUS` overrides it |
 | `showVersion` | `false` | show the running openLitfass version in the footer ([Version in the footer](?page=updating#version-in-the-footer)) |
+| `fuzzyMerge` | `false` | also merge events from different sources whose titles are worded differently ([Differently worded titles](?page=sources#differently-worded-titles)) |
 
 The About page always links the openLitfass issue tracker for problems with
 the software. `issuesUrl` adds the instance's tracker for problems with its
