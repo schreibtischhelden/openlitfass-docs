@@ -25,7 +25,8 @@ FROM ghcr.io/schreibtischhelden/openlitfass:0.4.0@sha256:…
 
 The workflow reads the image from this line; nothing is built. Dependabot
 (`.github/dependabot.yml`, ecosystem `docker`) checks it weekly and opens a
-pull request with the new version and digest for each release. Without
+pull request with the new version and digest, 7 days after a release
+(cooldown: a compromised release is usually found and pulled by then). Without
 Dependabot, look up the digest with
 `docker buildx imagetools inspect ghcr.io/schreibtischhelden/openlitfass:0.4.0`.
 
@@ -111,7 +112,7 @@ with the installed app may need to close and reopen it once.
 
 Security fixes go into `main` and the next release. Instances on `:latest`
 receive them with the next run; instances on a pinned tag should move to the
-newest release. With the template's workflow, that is the Dependabot pull
-request for the release: Dependabot proposes the image without a waiting
-period, so merge it promptly. See the
+newest release. With the template's workflow, Dependabot proposes a release
+only after 7 days (cooldown); for a security release, change the `FROM` line
+in `.github/openlitfass/Dockerfile` yourself instead of waiting. See the
 [security policy](https://github.com/schreibtischhelden/openlitfass/security/policy).
