@@ -62,6 +62,9 @@ also load a whole instance, from its folder, a ZIP or a public git repository
 | `allowPrivateAddresses` | `false` | let sources connect to loopback, private and link-local addresses, for sources in your own network ([Private and internal addresses](?page=sources#private-and-internal-addresses)); `OL_ALLOW_PRIVATE_ADDRESSES` overrides it |
 | `maxEventsPerSource` | `5000` | most events one source may contribute to a fetch run; a source with more keeps the ones with the earliest dates ([Limits per source](?page=sources#limits-per-source)); `OL_MAX_EVENTS_PER_SOURCE` overrides it |
 | `maxConnections` | `256` | `serve`: most connections held open on the site's port at a time ([Connection limit](?page=setup#connection-limit)); `OL_MAX_CONNECTIONS` overrides it |
+| `publicHealthz` | `true` | `serve`: `/healthz` on the site's port; the image's health check keeps working without it ([Switching endpoints off](?page=monitoring#switching-endpoints-off)); `OL_PUBLIC_HEALTHZ` overrides it |
+| `metrics` | `true` | `serve`: `/metrics` on the metrics port, if `OL_METRICS_ADDR` opens one ([Switching endpoints off](?page=monitoring#switching-endpoints-off)); `OL_METRICS` overrides it |
+| `detailedStatus` | `true` | `serve`: the detailed `/healthz` on the metrics port, if `OL_METRICS_ADDR` opens one ([Switching endpoints off](?page=monitoring#switching-endpoints-off)); `OL_DETAILED_STATUS` overrides it |
 | `showVersion` | `false` | show the running openLitfass version in the footer ([Version in the footer](?page=updating#version-in-the-footer)) |
 | `fuzzyMerge` | `false` | also merge events from different sources whose titles are worded differently ([Differently worded titles](?page=sources#differently-worded-titles)) |
 
@@ -140,6 +143,9 @@ variables have a matching command-line flag.
 | `OL_ALLOW_PRIVATE_ADDRESSES` | – | `instance.json` `allowPrivateAddresses` (`false`) | `fetch`, `serve`: sources may connect to loopback, private and link-local addresses ([Private and internal addresses](?page=sources#private-and-internal-addresses)) |
 | `OL_MAX_EVENTS_PER_SOURCE` | – | `instance.json` `maxEventsPerSource` (`5000`) | `fetch`, `serve`: most events one source may contribute to a run ([Limits per source](?page=sources#limits-per-source)) |
 | `OL_MAX_CONNECTIONS` | – | `instance.json` `maxConnections` (`256`) | `serve`: most connections held open on the site's port at a time ([Connection limit](?page=setup#connection-limit)) |
+| `OL_PUBLIC_HEALTHZ` | – | `instance.json` `publicHealthz` (`true`) | `serve`: `/healthz` on the site's port ([Switching endpoints off](?page=monitoring#switching-endpoints-off)) |
+| `OL_METRICS` | – | `instance.json` `metrics` (`true`) | `serve`: `/metrics` on the metrics port ([Switching endpoints off](?page=monitoring#switching-endpoints-off)) |
+| `OL_DETAILED_STATUS` | – | `instance.json` `detailedStatus` (`true`) | `serve`: the detailed `/healthz` on the metrics port ([Switching endpoints off](?page=monitoring#switching-endpoints-off)) |
 | `OL_UPDATE_CHECK` | – | `true` | `fetch`, `serve`: look for a newer release and log it ([Update check](?page=updating#update-check)) |
 
 Invalid values (`OL_STATIC_PAGES=yes`, `OL_FETCH_INTERVAL=6`) are ignored
