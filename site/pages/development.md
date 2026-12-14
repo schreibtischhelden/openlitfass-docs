@@ -81,10 +81,13 @@ scripts/check.sh vuln         # govulncheck
 
 scripts/check.sh workflows    # actionlint and zizmor on all workflows
 scripts/check.sh image        # build the image, Trivy scan of it and of the Containerfile
+scripts/check.sh pushed       # Trivy scan of a pushed image, amd64 and arm64 (CHECK_IMAGE)
 scripts/check.sh fuzz         # every fuzz target for 30 seconds, see Fuzzing
 ```
 
-`workflows`, `image` and `fuzz` are not part of the default run. The Go version
+`workflows`, `image`, `pushed` and `fuzz` are not part of the default run.
+`pushed` scans the image named in `CHECK_IMAGE`, for example
+`CHECK_IMAGE=ghcr.io/schreibtischhelden/openlitfass:latest scripts/check.sh pushed`. The Go version
 follows `backend/go.mod`; the other tool versions are pinned at the top of
 the script.
 
@@ -196,7 +199,7 @@ code.
 | `codeql.yml` | pushes to `main`, pull requests, weekly | CodeQL for Go, JavaScript and workflows |
 | `scorecard.yml` | weekly | OpenSSF Scorecard |
 | `bench.yml` | pull requests with the label `benchmark` | benchmark comparison |
-| `image.yml` | pushes to `main` that change code; `v*` tags | Trivy gate, then multi-arch image to ghcr.io |
+| `image.yml` | pushes to `main` that change code; `v*` tags | Trivy gate, multi-arch image with SBOM and attestation to ghcr.io, Trivy scan of the pushed image |
 | `release.yml` | `v*` tags | GitHub release ([Releases](?page=releases)) |
 | `pages.yml` | pushes to `main` that change `pages/` | project website |
 
@@ -220,6 +223,16 @@ code.
 The Go stage cross-compiles on the build machine's architecture, which is
 much faster than emulation. The runtime image is Alpine with `git` and
 `nodejs` (for CI use), runs as `65532:65532` and has a `HEALTHCHECK`.
+
+Before the push, a Trivy gate scans a local build; fixable CRITICAL or HIGH
+vulnerabilities stop the push. BuildKit adds an SPDX SBOM and provenance
+(`mode=max`) for each platform to the image index, and
+`actions/attest-build-provenance` signs a build-provenance attestation for
+the pushed digest and stores it with the repository and in the registry.
+The job holds `id-token: write` and `attestations: write` for that, besides
+`packages: write`. Last, `scripts/check.sh pushed` scans the pushed image by
+digest for both platforms. How to check an image:
+[Verifying an image](?page=updating#verifying-an-image).
 
 ## Contributing
 
