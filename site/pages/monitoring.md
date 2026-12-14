@@ -170,6 +170,7 @@ every visitor. From 0.11 on:
 | `openlitfass_http_connections` | gauge | connections open on the site's port |
 | `openlitfass_http_connections_limit` | gauge | most connections held open at a time ([Connection limit](?page=setup#connection-limit)) |
 | `openlitfass_http_idle_connections_closed_total` | counter | idle connections closed to make room for new ones |
+| `openlitfass_http_connections_refused_total` | counter | connections turned away with a `503` because their client address already held `maxConnectionsPerClient` connections while the site's port was crowded |
 | `openlitfass_fetch_duration_seconds` | gauge | duration of the last fetch run |
 | `openlitfass_source_up{source}` | gauge | 1 = the source's last attempt succeeded |
 | `openlitfass_source_last_success_timestamp_seconds{source}` | gauge | last success of the source |
