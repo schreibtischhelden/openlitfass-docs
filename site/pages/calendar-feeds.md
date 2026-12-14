@@ -52,7 +52,10 @@ interval instead.
 - **UIDs:** `<event-id>@<host>`, where host is the host of `baseUrl` (or
   `openlitfass` without one). Event IDs do not depend on the source
   ([merging](?page=architecture)), so the UID stays the same when a second
-  source reports the event.
+  source reports the event. For an event joined by a
+  [fuzzy merge](?page=sources#differently-worded-titles), the UID is the
+  smallest of its id and its aliases, so it stays the same when another
+  source wins the merge.
 - **Cancelled events** stay in the feed with `STATUS:CANCELLED` and
   "Abgesagt: " in front of the title, so subscribers see the cancellation.
 - **Time zone:** times use the instance's `timezone` (`TZID`). The feed
