@@ -51,6 +51,7 @@ WordPress event plugins (Events Manager `/events.ics`, The Events Calendar
 | `ORGANIZER;CN=…` or a plain name as the value | `organizer`, otherwise `organizer` from the file |
 | `X-APPLE-STRUCTURED-LOCATION` (`X-TITLE`, `X-ADDRESS`) | location name and address |
 | otherwise `LOCATION` | location name (address too for multi-part values, see below), otherwise `locationDefault` |
+| `GEO` (`lat;lng`) | location coordinates, for [`area`](?page=sources#area); invalid values and `0;0` are ignored |
 | `UID` (plus the date for recurrences) | stable ID |
 | `STATUS:CANCELLED` | `cancelled` |
 | `IMAGE` (URI), otherwise `ATTACH` with an `image/…` `FMTTYPE` | `image`, only with `"images": true`; inline (base64) images are skipped |
@@ -300,7 +301,8 @@ The `openlitfass` type takes over the events of another openLitfass instance,
 for example a neighbouring district whose calendar lists events near the
 boundary. It reads the files that every instance publishes:
 `data/events.json` ([Data formats](?page=data-formats#eventsjson)) and, for
-the time zone and the link back, `data/site.json`. No mapping is needed.
+the time zone and the link back, `data/site.json`, and for the coordinates
+of its places, `data/places.json`. No mapping is needed.
 
 ```json
 {
@@ -309,7 +311,7 @@ the time zone and the link back, `data/site.json`. No mapping is needed.
   "url": "https://nachbarkiez.example.org",
   "priority": -1,
   "daysAhead": 60,
-  "include": [{ "field": "location", "regex": "\\b1308[68]\\b" }]
+  "area": { "lat": 52.553, "lng": 13.462, "radiusKm": 2 }
 }
 ```
 
@@ -324,9 +326,14 @@ the time zone and the link back, `data/site.json`. No mapping is needed.
   are not, because they point into its `places.json`. The event is matched
   to a place of this instance by its match terms, or set `place`
   ([Linking events to places](?page=sources#linking-events-to-places)).
+  An event without its own coordinates gets those of its place on the other
+  instance, if `data/places.json` has them; without that file, events just
+  have fewer coordinates.
 - **Filters:** the categories are the same in every instance, so
-  `categoryFilter` works without a `categoryMap`. To keep only events in an
-  area, filter the address by postcode with `include`, as in the example.
+  `categoryFilter` works without a `categoryMap`. To keep only events
+  nearby, use [`area`](?page=sources#area), as in the example. An `include`
+  rule on the postcode is the alternative without coordinates:
+  `"include": [{ "field": "location", "regex": "\\b1308[68]\\b" }]`.
 - **Duplicates:** an event that a source of this instance also reports is
   merged as usual
   ([Sources](?page=sources#the-same-event-from-several-sources)). Set a

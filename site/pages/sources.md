@@ -58,7 +58,7 @@ A complete iCalendar source needs only a few lines:
 
 | Field | Default | Meaning |
 |---|---|---|
-| `type` | required | `rss`, `json`, `ical`, `html` or `wcs` |
+| `type` | required | `rss`, `json`, `ical`, `html`, `wcs` or `openlitfass` |
 | `url` | required | the feed, API or page to fetch (`wcs`: the site's base URL) |
 | `name` | file name | stable identifier of the source |
 | `label` | `name` | display name, shown as "Quelle: …" and on the About page |
@@ -73,6 +73,7 @@ A complete iCalendar source needs only a few lines:
 | `categoryRules` | – | set the category by regular expression ([Categories](?page=categories#splitting-a-coarse-category)) |
 | `categories` | – | deprecated: keep only these categories; use `categoryFilter` |
 | `include`, `exclude` | – | keep or drop events by regular expression |
+| `area` | – | keep only events within a radius around a point ([Area](#area)) |
 | `place` | – | link every event to one place of `places.json` |
 | `familyFriendly` | `false` | mark every event as family-friendly (`ical`, `wcs`) |
 | `organizer` | – | organiser for every event (`wcs`; `ical` if `ORGANIZER` is missing) |
@@ -131,6 +132,32 @@ Filters apply after fetching and mapping, the same way for every source type.
 
 The `include` example above takes, from a city-wide calendar, only what
 happens in one neighbourhood.
+
+### Area
+
+`area` keeps only events within a circle around a point:
+
+```json
+{
+  "area": { "lat": 52.553, "lng": 13.462, "radiusKm": 2 }
+}
+```
+
+- `lat` and `lng` are the centre in degrees, `radiusKm` is the radius in
+  kilometres. A value out of range, or a radius that isn't greater than 0,
+  fails the source file.
+- An event counts with its own coordinates (`location.lat`/`lng`), else with
+  those of its place in `places.json`, found the same way as for the
+  calendar: by place reference, else by the place's match terms
+  ([Places](?page=places#which-place-an-event-belongs-to)). Today, events
+  bring their own coordinates from iCalendar (`GEO`) and from
+  [other openLitfass instances](?page=source-types#openlitfass-instances);
+  for other sources, give the places `lat` and `lon`.
+- **Events without coordinates are dropped** while `area` is set. For each
+  source, the log says how many events were dropped outside the area and
+  how many for lack of coordinates.
+- `area` applies after `include` and `exclude`; an event has to pass all of
+  them. The fetch run applies it, the test mode of the config UI doesn't.
 
 ## Linking events to places
 
