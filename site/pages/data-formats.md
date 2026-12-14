@@ -105,9 +105,22 @@ The checked content of the instance's `places.json`, with `types` and
 ## site.json
 
 The content of `instance.json`, for the front end. Written by `build-site`.
+If the instance has events, `feeds` lists the [calendar
+feeds](?page=calendar-feeds), with paths relative to the site root:
 
-## iCalendar download
+```json
+"feeds": {
+  "all": "kalender/alle.ics",
+  "categories": { "Natur & Umwelt": "kalender/kategorie/natur-umwelt.ics" },
+  "places": "kalender/ort/",
+  "events": "kalender/termin/"
+}
+```
 
-"In Kalender" in the event details creates an `.ics` file in the browser,
-with `STATUS:CANCELLED` for cancelled events. There is no subscribable feed
-yet.
+`places` and `events` are directories: the feed of a place or event is
+`<directory><id>.ics`. `places` is missing without places.
+
+## iCalendar files
+
+The feeds and the "In Kalender" files are iCalendar (RFC 5545), written by
+`build-site`: [Calendar feeds](?page=calendar-feeds).

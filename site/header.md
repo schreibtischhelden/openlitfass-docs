@@ -8,6 +8,7 @@
 - [Introduction](.)
 - [Setup](?page=setup)
 - [Using the calendar](?page=usage)
+- [Calendar feeds](?page=calendar-feeds)
 
 #### Content
 

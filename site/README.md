@@ -22,7 +22,8 @@ no tracking.
   and the time of its last success are written back to its own file.
 - **Front end** without a framework: day, weekend and week views, filters by
   category and attribute, full-text search, saved events, `.ics` download,
-  sharing, maps from OpenStreetMap on demand, light and dark mode, and an
+  subscribable calendar feeds (`webcal://`) for all events, each category and
+  each place, sharing, maps from OpenStreetMap on demand, light and dark mode, and an
   installable PWA that works offline.
 - **Places:** an optional directory of venues, parks and sights, linked to
   their upcoming events.
