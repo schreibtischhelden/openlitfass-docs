@@ -336,6 +336,8 @@ that ends up empty is an error in the source's
   for example in an iCal URL that wants a date range.
 - `{name}`: the first value of a collected variable.
 - `{item}`: the current value of `forEach` (see below).
+- `{year}`, `{month}` and `{month2}`: the month of the current request with
+  `"forEach": { "var": "months" }` ([Month-paged exports](#month-paged-exports)).
 
 Values are query-escaped, except when a placeholder is the whole URL
 (`"url": "{item}"` for collected links). Such a link must be on the host of
@@ -348,14 +350,57 @@ is an error.
   (`object[]=a&object[]=b`), `batch` values per request (default 1);
 - without `param`, one request per value, with `{item}` in `url`.
 
-The events of all requests are combined. If one request fails, the events of
-the others are kept. `maxRequests` (default 20) caps the requests of one run;
-the rest is skipped with a log line.
+The events of all requests are combined; an event that several requests
+return (same ID, or same date, start time, title and venue) is kept once. If
+one request fails, the events of the others are kept. `maxRequests`
+(default 20) caps the requests of one run; the rest is skipped with a log
+line.
 
 Slow endpoints can get more time with `timeoutSeconds` (default 20, at most
 180; the whole run has `fetchTimeoutMinutes`, default five). Keep the number
 of requests small: every run repeats all of them, and each one costs the
 site's server work too.
+
+### Month-paged exports
+
+Some calendars only return the month you ask for: WordPress with *My
+Calendar* exports the current month, and `?yr=2027&month=1` returns January
+2027. Venue websites often have pages such as `/programm/2027/01`. A single
+request would miss every event of a later month until that month begins.
+
+The built-in variable `months` lists the months from today to today +
+`daysAhead` (default 30). With `"forEach": { "var": "months" }` the source
+makes one request per month, no steps needed:
+
+```json
+{
+  "type": "ical",
+  "url": "https://example.org/feed/my-calendar-ics/?yr={year}&month={month}",
+  "daysAhead": 90,
+  "forEach": { "var": "months" }
+}
+```
+
+| Placeholder | Example (January 2027) |
+|---|---|
+| `{year}` | `2027` |
+| `{month}` | `1` |
+| `{month2}` | `01` |
+| `{item}` | `2027-01` |
+
+`url` needs `{year}` or `{item}`; `{year}`, `{month}` and `{month2}` work
+only with `forEach` over `months`. With `param`, the months are added as
+query parameters instead (`"param": "month"` gives `?month=2027-01`). It
+works for every type that fetches a `url`, `ical` as well as `html` and
+`json`.
+
+On 14 December with `"daysAhead": 90` that makes four requests: December,
+January, February and March. Events before today and after the window are
+dropped as usual. A series that every month page repeats, or an event that
+appears in two months, is kept once. `maxRequests`, `requestDelaySeconds`
+and all [limits](?page=sources#limits-per-source) apply as to any other `forEach`; with a
+`daysAhead` above 600 days, raise `maxRequests`. `months` cannot be used as
+the name of a collected variable.
 
 ### Request pacing
 

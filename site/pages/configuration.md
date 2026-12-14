@@ -102,7 +102,7 @@ type-specific ones in [Source types](?page=source-types).
 | `nextPath` | `json` | dot path to the next page's URL |
 | `maxPages` | `json` | page limit, default `10` |
 | `steps` | all but `wcs` | [requests before the main one](?page=source-types#steps) that collect variables |
-| `forEach` | all but `wcs` | repeat the main request per value or batch |
+| `forEach` | all but `wcs` | repeat the main request per value, batch or [month](?page=source-types#month-paged-exports) |
 | `maxRequests` | all but `wcs` | request limit for `forEach`, default `20` |
 | `timeoutSeconds` | all | time limit of the source, default `20`, at most `180`; per request with `requestDelaySeconds` |
 | `requestDelaySeconds` | all but `wcs` | [minimum time between requests](?page=source-types#request-pacing) of a source with `steps` or `forEach` |
