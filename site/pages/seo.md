@@ -39,7 +39,7 @@ env:
   OL_SITEMAP_GENERATOR: "true"
 # …
       - name: Build site
-        run: docker run --rm -v "$PWD:/instance" -w /instance --user "$(id -u):$(id -g)" -e OL_STATIC_PAGES -e OL_SITEMAP_GENERATOR "$IMAGE" build-site -out public .
+        run: docker run --rm -v "$PWD:/instance" --mount type=tmpfs,dst=/instance/.git -w /instance --user "$(id -u):$(id -g)" -e OL_STATIC_PAGES -e OL_SITEMAP_GENERATOR openlitfass build-site -out public .
 ```
 
 Set `baseUrl` in `instance.json`; sitemaps and canonical URLs need absolute
