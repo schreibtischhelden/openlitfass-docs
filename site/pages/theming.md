@@ -123,8 +123,13 @@ Keep in mind:
   these switches depends on the provider and its hash mode.
 - The service worker keeps neither `custom-script.js` nor scripts from
   other origins in its offline cache; offline, they are simply not loaded.
-- If your hosting sends a Content Security Policy, allow the script's
-  origin there.
+- The site's Content Security Policy
+  ([Security headers](?page=setup#security-headers)) allows scripts and
+  connections over `https:` as soon as `custom-script.js` exists, so the
+  provider's script can load. Inline scripts and event handler attributes
+  stay blocked: add code to `custom-script.js`, not to the pages. If your
+  hosting sends a stricter policy of its own, allow the script's origin
+  there.
 - Describe the tool in your privacy policy (see below), and add a consent
   banner if your tool requires one.
 
