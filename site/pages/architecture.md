@@ -38,8 +38,11 @@ end uses only the Go standard library.
 2. Load every source file in `sources/` (alphabetical order) and the inbox.
    A file with invalid JSON is skipped. Sources with `requestDelaySeconds`
    are fetched last, after the inbox.
-3. Fetch the sources one after another, each with its own timeout (20
-   seconds), and map their items to events.
+3. Fetch the sources, each with its own timeout (20 seconds), and map
+   their items to events. Sources are grouped by the host of their `url`
+   (`www.` and letter case ignored): the sources of one host run one after
+   another, and up to four hosts are fetched at the same time. The results
+   are processed in the order of step 2, whichever source finished first.
 4. Apply the common filters: `categorySeparator`, `categoryFilter`,
    `categoryAttributes`, `categoryMap`, `categoryRules`, `categories`,
    `include`, `exclude`, `daysAhead`, `place`; drop past events
@@ -64,6 +67,11 @@ Every source is wrapped in the same layers:
   `requestDelaySeconds` gets the timeout per request instead and runs last,
   so it only uses time the others left. The whole run has an outer limit,
   five minutes by default (`fetchTimeoutMinutes` in `instance.json`).
+- **Slow hosts:** a hanging host holds up only its own sources, because
+  other hosts are fetched alongside. Once a source runs into its timeout
+  (its own limit or a network timeout), the remaining sources of that host
+  are skipped for the run instead of each waiting for the same host. An
+  error answer, a rate limit or a `robots.txt` block does not skip them.
 - **Size limit:** a response body may be at most 16 MiB, counted after
   decompression, so a small compressed response cannot fill the memory. A
   larger one is an error of that source.
