@@ -27,10 +27,12 @@ with a form.
       "url": "https://theater-im-delphi.de",
       "openingHours": "Kasse eine Stunde vor Vorstellungsbeginn",
       "season": "",
+      "hours": "Tu-Sa 18:00-23:00; PH off",
       "match": ["Delphi"],
       "refs": ["osm:way/123456"]
     }
-  ]
+  ],
+  "publicHolidays": "feiertage"
 }
 ```
 
@@ -43,8 +45,10 @@ with a form.
 | `description`, `address`, `url` | shown on the place page |
 | `lat`, `lon` | coordinates for the map link and the map snippet |
 | `openingHours`, `season` | free text |
+| `hours` | opening hours in OpenStreetMap syntax, see [Opening hours](#opening-hours) |
 | `match` | terms that link events by their location; default: the name |
 | `refs` | further identifiers of the place, see below |
+| `publicHolidays` | top level: the day list in `holidays.json` that `PH` in `hours` stands for |
 
 `build-site` checks the file and writes `data/places.json`. A broken
 `places.json` stops the build with an error that names the problem.
@@ -55,6 +59,55 @@ The *Orte* view lists the places by type, with type chips as a filter. Each
 place page shows the description, the address with a map link
 (OpenStreetMap, at `lat`/`lon` if given), the map snippet, opening hours,
 season, website, a share button and the **upcoming events held there**.
+
+## Opening hours
+
+`hours` holds a place's opening hours in a subset of the OpenStreetMap
+[`opening_hours`](https://wiki.openstreetmap.org/wiki/Key:opening_hours)
+syntax, so values can often be copied from OpenStreetMap:
+
+```json
+"hours": "Apr-Sep Mo-Fr 09:00-17:30; Oct-Mar Mo-Fr 09:00-16:30; Sa,Su,PH 09:00-16:00; Dec 24-26 off"
+```
+
+Rules are separated by `;`. A later rule replaces earlier ones on the days it
+applies to, so exceptions go last. A rule that follows a time span after `,`
+adds to the earlier ones instead (`Mo-Fr 10:00-12:00, We 14:00-18:00`). Each
+rule is `[year] [dates] [weekdays] [times] [modifier] [comment]`:
+
+| Part | Examples |
+|---|---|
+| weekdays | `Mo`, `Mo-Fr`, `Fr-Mo`, `Sa,Su`; `PH` for public holidays |
+| times | `09:00-18:00`, `10:00-13:00,14:00-18:00`, `22:00-02:00` (past midnight), `24/7` |
+| dates | `Jul`, `Apr-Sep`, `Oct-Mar` (across the new year), `Dec 24`, `Dec 24-26`, `Dec 24-Jan 02`, `Apr 15-Sep 30` |
+| year | `2026 Dec 31 10:00-14:00`: only in that year |
+| modifier | `off` or `closed`, `open`, `unknown` |
+| comment | `"nach Vereinbarung"` |
+
+A rule without weekdays applies every day; one without times means open all
+day. Days that no rule covers are closed. Hours with only a comment
+(`"nach Vereinbarung"`) count as unknown.
+
+Not supported: school holidays (`SH`), sunrise and sunset, week numbers, the
+n-th weekday of a month (`Su[1]`), open ends (`+`), fallback rules (`||`),
+`easter` and year ranges (a date range across one new year is fine:
+`2026 Dec 24-2027 Jan 02 off`). `build-site` stops with an error that names
+the place and the unsupported part. For such cases, describe the hours in
+`openingHours` instead.
+
+**Public holidays:** `PH` needs `"publicHolidays"` at the top level of
+`places.json`, naming a [day list in holidays.json](?page=inbox#day-lists-holidaysjson)
+(for example `"feiertage"`). `build-site` writes the days of that list for
+this and the next year into the built site. Without `publicHolidays`, `PH` is
+an error.
+
+**Display:** the place page shows the hours as a week per season, with the
+current season marked, and lines for exceptions such as `Dec 24-26 off`. The
+app also shows whether the place is open now ("Jetzt geöffnet · bis 18:00
+Uhr", "Geschlossen · öffnet morgen um 10:00 Uhr"), computed in the browser
+in the instance's `timezone`. The static place page shows the week without
+the live status. `openingHours` and `season` are still shown as before, for
+example for notes such as "Kasse eine Stunde vor Vorstellungsbeginn".
 
 ## Which place an event belongs to
 
@@ -105,4 +158,5 @@ and give a future import a stable key against duplicates.
 
 With [static pages](?page=seo) enabled, `build-site` also writes
 `orte/index.html` and `orte/<id>.html` (with a schema.org `Place` and the
-upcoming events) and adds them to the sitemap.
+upcoming events) and adds them to the sitemap. Hours with only weekdays and
+times also become the place's schema.org `openingHours`.
