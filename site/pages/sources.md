@@ -149,10 +149,13 @@ happens in one neighbourhood.
 - An event counts with its own coordinates (`location.lat`/`lng`), else with
   those of its place in `places.json`, found the same way as for the
   calendar: by place reference, else by the place's match terms
-  ([Places](?page=places#which-place-an-event-belongs-to)). Today, events
-  bring their own coordinates from iCalendar (`GEO`) and from
-  [other openLitfass instances](?page=source-types#openlitfass-instances);
-  for other sources, give the places `lat` and `lon`.
+  ([Places](?page=places#which-place-an-event-belongs-to)). Events bring
+  their own coordinates from iCalendar (`GEO`), from
+  [other openLitfass instances](?page=source-types#openlitfass-instances)
+  and from the mapping rules `locationLat` and `locationLng` of `rss`,
+  `json` and `html` sources
+  ([Coordinates](?page=field-mapping#coordinates)); otherwise, give the
+  places `lat` and `lon`.
 - **Events without coordinates are dropped** while `area` is set. For each
   source, the log says how many events were dropped outside the area and
   how many for lack of coordinates.
