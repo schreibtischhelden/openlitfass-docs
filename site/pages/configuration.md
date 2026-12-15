@@ -118,6 +118,7 @@ type-specific ones in [Source types](?page=source-types).
 | `ignoreTdm` | all | skip the [TDM reservation check](?page=sources#other-opt-out-signals); only with the publisher's permission |
 | `ignoreNoindex` | all | skip the [noindex/noarchive check](?page=sources#other-opt-out-signals); only with the publisher's permission |
 | `permission` | all | note on why the source may be used; [not read by openLitfass](?page=sources#recording-permission) |
+| `authEnv` | all | name of the environment variable (`OL_AUTH_…`) holding the credentials the publisher granted, `https` URLs only; never the credentials themselves ([details](?page=sources#sources-with-credentials)) |
 | `itemSelector` | `html` | CSS selector of one event |
 | `sectionSelector` | `html` | headings that group events |
 | `extract` | `html` | named values per event |
@@ -154,6 +155,7 @@ variables have a matching command-line flag.
 | `OL_METRICS` | – | `instance.json` `metrics` (`true`) | `serve`: `/metrics` on the metrics port ([Switching endpoints off](?page=monitoring#switching-endpoints-off)) |
 | `OL_DETAILED_STATUS` | – | `instance.json` `detailedStatus` (`true`) | `serve`: the detailed `/healthz` on the metrics port ([Switching endpoints off](?page=monitoring#switching-endpoints-off)) |
 | `OL_UPDATE_CHECK` | – | `true` | `fetch`, `serve`: look for a newer release and log it ([Update check](?page=updating#update-check)) |
+| `OL_AUTH_<NAME>` | – | – | `fetch`, `serve`: credentials of a source that names the variable in `authEnv`, as `basic:<user>:<password>` or `bearer:<token>`; one variable per source ([Sources with credentials](?page=sources#sources-with-credentials)) |
 
 Invalid values (`OL_STATIC_PAGES=yes`, `OL_FETCH_INTERVAL=6`) are ignored
 with a log line, and the value from `instance.json` or the default applies.

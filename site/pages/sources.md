@@ -84,6 +84,7 @@ A complete iCalendar source needs only a few lines:
 | `ignoreTdm` | `false` | skip the TDM reservation check, only with the publisher's permission ([Other opt-out signals](#other-opt-out-signals)) |
 | `ignoreNoindex` | `false` | skip the noindex/noarchive check, only with the publisher's permission ([Other opt-out signals](#other-opt-out-signals)) |
 | `permission` | – | free-text note on why the source may be used (licence, or who allowed what and when); not read by openLitfass ([Recording permission](#recording-permission)) |
+| `authEnv` | – | name of the environment variable (`OL_AUTH_…`) with the credentials the publisher granted; never the credentials themselves ([Sources with credentials](#sources-with-credentials)) |
 | `status` | written by the pipeline | [Health status](#health-status); do not edit |
 
 Type-specific fields (`itemsPath`, `nextPath`, `itemSelector`, `extract`,
@@ -383,8 +384,9 @@ X-Robots-Tag: openlitfass: noindex
 Directives for other crawlers (`googlebot: noindex`) are ignored.
 
 **Access restrictions (`auth`).** A `401 Unauthorized` or `403 Forbidden`
-answer skips the source. openLitfass never sends credentials and never
-works around an access restriction; there is no override.
+answer skips a source without credentials. openLitfass never works around
+an access restriction; there is no override. If the publisher grants access
+with credentials, see [Sources with credentials](#sources-with-credentials).
 
 If a publisher has allowed openLitfass to use their content despite a
 reservation or a noindex, set `"ignoreTdm": true` or
@@ -410,6 +412,73 @@ the field; it keeps the reason next to the override it justifies.
   "permission": "Allowed by the board (e-mail of 2026-12-01) despite meta robots noindex"
 }
 ```
+
+## Sources with credentials
+
+Some publishers keep their feed behind a login and give openLitfass access
+to it with credentials of its own. Try first to get a public feed or an iCal
+export; credentials are for the cases where the publisher prefers to grant
+access instead.
+
+The source names an environment variable in `authEnv`. The credentials
+themselves are never written into a source file or `instance.json`: instance
+repositories are usually public. Each source can have its own variable.
+
+```json
+{
+  "name": "veranstalter",
+  "type": "ical",
+  "url": "https://veranstalter.example/intern/termine.ics",
+  "authEnv": "OL_AUTH_VERANSTALTER",
+  "permission": "Login granted by the publisher (e-mail of 2026-12-15), for openLitfass only"
+}
+```
+
+The variable holds the scheme, then the credentials:
+
+| Value | Sent as |
+|---|---|
+| `basic:<user>:<password>` | `Authorization: Basic …` ([RFC 7617](https://www.rfc-editor.org/rfc/rfc7617)); the password may contain `:` |
+| `bearer:<token>` | `Authorization: Bearer <token>` ([RFC 6750](https://www.rfc-editor.org/rfc/rfc6750)) |
+
+The scheme is required and case-insensitive. A value without one, such as a
+bare `user:password`, is an error, so a token is never mistaken for a user
+name. A trailing line break is dropped.
+
+Rules:
+
+- **Names start with `OL_AUTH_`**, followed by `A`–`Z`, `0`–`9` and `_`.
+  Source files may come from contributors; the prefix keeps them from
+  naming any other variable of the environment, such as a CI token.
+- **https only.** A source with `authEnv` needs an `https://` URL; the
+  source file is rejected otherwise.
+- **Only to the source's host.** The credentials go only with requests to
+  the exact host and port of the source's `url`. A redirect, a
+  `nextPath` page or a link collected by a [step](?page=source-types#steps)
+  that leads to another host, `www.` twin included, goes without them.
+  `robots.txt` and `tdmrep.json` are requested without them too.
+- **Never stored or shown.** Requests with credentials bypass the
+  [HTTP cache](#http-cache). The value appears in no log line, error or
+  source `status`; they show only the variable's name.
+- **No fetch without them.** If the variable is not set, empty or not in
+  one of the formats above, the source fails with a message that names the
+  variable, and no request is made.
+- **`401` or `403` with credentials** is a failure, not a block: the status
+  says *credentials rejected*, and the events of the last successful run
+  stay. Check the value with the publisher. If the answer came from a host
+  the credentials are not sent to, the message says so.
+
+The opt-out signals still apply: `robots.txt`, TDM reservations and
+noindex are checked as for any other source, unless the publisher's grant
+covers them as well ([overrides](#other-opt-out-signals)).
+
+Record the grant in `permission`: who granted access, when and for what.
+How to pass the variable to the container:
+[Credentials in GitHub Actions](?page=setup#credentials-for-sources) and
+[Environment variables](?page=configuration#environment-variables).
+
+The [config UI](https://config.openlitfass.org) has a field for the
+variable's name; its test mode cannot fetch with credentials.
 
 ## Request throttling
 
@@ -645,6 +714,7 @@ limited.
 
 ## Sources that need code
 
-Formats that fit none of the types (logins, POST requests, authenticated
-APIs) need a small Go implementation in the core. That is the exception; see
+Formats that fit none of the types (login forms, POST requests, APIs with
+other authentication than Basic or Bearer) need a small Go implementation
+in the core. That is the exception; see
 [Development](?page=development#a-source-with-custom-go-code).
