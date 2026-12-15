@@ -88,9 +88,26 @@
 		var button = document.querySelector('.menu-toggle');
 		var header = document.querySelector('header');
 		if (!button || !header) return;
-		button.addEventListener('click', function () {
-			var open = header.classList.toggle('open');
+		function setOpen(open) {
+			if (open) {
+				var bar = document.querySelector('.topbar');
+				if (bar) document.documentElement.style.setProperty('--topbar-height', bar.getBoundingClientRect().bottom + 'px');
+			}
+			header.classList.toggle('open', open);
 			button.setAttribute('aria-expanded', String(open));
+		}
+		button.addEventListener('click', function () {
+			setOpen(!header.classList.contains('open'));
+		});
+		// the open menu covers the page, so a link to a section of the current page would stay hidden
+		header.addEventListener('click', function (event) {
+			if (event.target.closest('a')) setOpen(false);
+		});
+		document.addEventListener('keydown', function (event) {
+			if (event.key !== 'Escape' || !header.classList.contains('open')) return;
+			if (event.target.closest && event.target.closest('#search-input, #search-results')) return;
+			setOpen(false);
+			button.focus({ preventScroll: true });
 		});
 	}
 

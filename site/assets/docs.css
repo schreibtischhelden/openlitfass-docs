@@ -258,7 +258,13 @@ footer a { color: var(--muted); }
 		border-right: 0; border-bottom: 1px solid var(--border);
 		padding: 1rem 16px 1.5rem;
 	}
-	header.open { display: block; }
+	/* Fixed below the sticky top bar, so the menu opens in view wherever
+	   the page is scrolled to; in the flow it would open at the very top. */
+	header.open {
+		display: block; position: fixed; z-index: 4;
+		top: var(--topbar-height, 3.25rem); left: 0; right: 0; bottom: 0;
+		overflow-y: auto; overscroll-behavior: contain;
+	}
 	header .brand { display: none; }
 	main { padding: 1rem 16px 2rem; }
 	main h1 { font-size: 1.7rem; }
