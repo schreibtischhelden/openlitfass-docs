@@ -83,6 +83,7 @@ date.
 | `url` | link to the event; only plain `http`/`https` URLs (or `mailto:`) are kept, a link with user information such as `https://user:pass@host/` is dropped and the event falls back to its own page |
 | `image` | URL of the event image; kept only with `"images": true` on the source ([Event images](?page=sources#event-images)) |
 | `locationName`, `locationAddress` | venue and address |
+| `locationLat`, `locationLng` | coordinates of the venue in decimal degrees, for [`area`](?page=sources#area) ([Coordinates](#coordinates)) |
 | `placeRef` | place reference for sources with several venues ([Places](?page=places)) |
 | `start`, `end` | timestamps with `format` (recommended) |
 | `date`, `startTime`, `endTime` | alternatively the parts, already as `YYYY-MM-DD` and `HH:MM` |
@@ -92,6 +93,26 @@ date.
 **Text is always cleaned:** HTML tags are removed, entities decoded
 (`&#8211;` → `–`), soft hyphens and zero-width characters removed and
 whitespace collapsed.
+
+## Coordinates
+
+`locationLat` and `locationLng` give the event its own coordinates, so
+[`area`](?page=sources#area) doesn't need a place in `places.json` for it:
+
+```json
+"locationLat": { "path": "venue.geo.lat" },
+"locationLng": { "path": "venue.geo.lng" }
+```
+
+- The value may be a JSON number or text with a decimal point (`"52.553"`).
+  A decimal comma (`52,553`) is not read. `regex` picks the value out of
+  longer text, for example the latitude out of a map link with
+  `"regex": "q=(-?[\\d.]+),"`.
+- In RSS, a tag such as `<geo:lat>` has the path `lat`. In HTML, extract
+  the values first, for example `"lat": { "attr": "data-lat" }`.
+- The values count only as a pair: latitude between −90 and 90, longitude
+  between −180 and 180, and not both 0. Otherwise the event has no
+  coordinates of its own, as with an invalid iCalendar `GEO`.
 
 ## Times
 
