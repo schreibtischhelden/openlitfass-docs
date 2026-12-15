@@ -117,6 +117,34 @@ of using it as a job container, because GitHub's JavaScript actions do not
 run in Alpine containers. The same workflow works on Forgejo or Gitea runners
 that provide Docker.
 
+### Credentials for sources
+
+A [source with credentials](?page=sources#sources-with-credentials) reads
+them from the variable it names in `authEnv`. In GitHub Actions they come
+from a repository secret:
+
+1. *Settings → Secrets and variables → Actions → New repository secret*,
+   name for example `OL_AUTH_VERANSTALTER`, value
+   `basic:<user>:<password>` or `bearer:<token>`.
+2. Pass it to the `fetch` step only, through the step's `env` and a
+   `-e` without a value, so that it does not appear in the command line:
+
+```yaml
+      - name: Fetch events
+        env:
+          OL_AUTH_VERANSTALTER: ${{ secrets.OL_AUTH_VERANSTALTER }}
+        run: docker run --rm -e OL_AUTH_VERANSTALTER -v "$PWD:/instance" --mount type=tmpfs,dst=/instance/.git -w /instance --user "$(id -u):$(id -g)" openlitfass fetch .
+```
+
+Add one secret, one `env` line and one `-e` per source. `build-site` and
+the push step do not need them. GitHub masks secret values in the job log.
+
+With [`serve`](#run-as-a-container), pass the variable the same way
+(`-e OL_AUTH_VERANSTALTER` with the variable set in the shell, or
+`--env-file` with a file only the host's administrators can read); with
+Docker Compose, under `environment:` from a `.env` file that is not
+committed.
+
 ## Run as a container
 
 The image's default command is `serve /instance`. Mount the instance
