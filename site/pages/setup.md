@@ -322,9 +322,14 @@ calendar.example.org {
 | `X-Frame-Options` | `SAMEORIGIN`, not for `embed.html` |
 | `X-Content-Type-Options` | `nosniff` |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` |
-| `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), payment=(), usb=()` |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=(self), payment=(), usb=()`; for `embed.html` `geolocation=()` |
 
-The policy allows scripts, stylesheets, data and fonts only from the site
+`geolocation=(self)` lets the calendar itself ask for the location for its
+[nearby filter](?page=usage#nearby); frames from other websites may not.
+`embed.html` runs inside other websites and has no such filter, so it keeps
+geolocation blocked.
+
+The Content Security Policy allows scripts, stylesheets, data and fonts only from the site
 itself, inline styles, and images from the site and over `https:` (event
 images and map tiles stay at their source). The pages contain no inline
 scripts, so code slipped into an event from a feed could not run even if
@@ -345,11 +350,13 @@ add_header X-Frame-Options "SAMEORIGIN" always;
 add_header Content-Security-Policy "frame-ancestors 'self'" always;
 add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 add_header X-Content-Type-Options "nosniff" always;
+add_header Permissions-Policy "camera=(), microphone=(), geolocation=(self), payment=(), usb=()" always;
 
 location = /embed.html {
     add_header Content-Security-Policy "frame-ancestors *" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header X-Content-Type-Options "nosniff" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
 }
 ```
 

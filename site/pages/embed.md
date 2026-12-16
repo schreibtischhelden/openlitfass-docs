@@ -82,6 +82,9 @@ as the last fetch, and it works on static hosting such as
   would track that site's visitors. It loads nothing from third parties,
   sets no cookies, stores nothing in the browser and registers no service
   worker.
+- `embed.html` has no [nearby filter](?page=usage#nearby) and never asks
+  for the visitor's location; `serve` sends it with
+  `Permissions-Policy: geolocation=()`.
 - The page is marked `noindex`, so search engines don't list it next to the
   calendar.
 - The other website runs none of the instance's code: the iframe keeps the

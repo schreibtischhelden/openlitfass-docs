@@ -27,12 +27,15 @@ Below the header, the toolbar summarises what is shown:
 
 ## Filters
 
-The filter panel has three groups:
+The filter panel has four groups:
 
 - **Period:** a day, the weekend, or seven days from the selected date. The
   period is part of the URL (`#tag/2026-11-22`, `#wochenende/…`, `#woche/…`),
   so a view can be shared. If the period is empty, "Nächster Termin" (next
   event) jumps to the next day with matching events.
+- **Nearby** ("In der Nähe"): events within 1, 3 or 10 km of the visitor,
+  and "Nach Entfernung" to sort each day by distance. See
+  [Nearby](?page=usage#nearby).
 - **Categories** from the instance's `categories.json`. A category can belong
   to a group (for example cinema, theatre and music in *Kultur*). Selecting
   the group selects all its members; selecting a member while the group is
@@ -42,6 +45,47 @@ The filter panel has three groups:
   required.
 
 Each group has a reset link, and Escape closes the panel.
+
+### Nearby
+
+The "In der Nähe" group filters and sorts events by their distance from the
+visitor:
+
+- **Asking for the location:** the browser asks for the location only when
+  the visitor taps a radius chip or "Nach Entfernung", never when the page
+  loads.
+- **Radius:** 1 km, 3 km or 10 km. Tapping the active chip again turns the
+  filter off.
+- **Sorting:** "Nach Entfernung" sorts the events of each day by distance,
+  nearest first; the days stay in order. It works with or without a radius.
+  While it is on, the list starts at the top instead of scrolling to the
+  current time.
+- **Distance on cards and details:** once the location is known, cards and
+  the event details show the distance ("750 m", "2,4 km", "12 km").
+- **Where the coordinates come from:** the event's own coordinates from the
+  source (iCal `GEO`, or the mapping rules `locationLat` and `locationLng`;
+  see [Field mapping](?page=field-mapping)). If the event has none, the
+  coordinates of its matched [place](?page=places) are used.
+- **Events without coordinates:** while a radius is active, they are hidden.
+  The line above the list says how many were hidden, with a link
+  "Entfernung aus" that turns the distance filter off in one tap.
+- **Errors:** if the visitor denies access, the position is unavailable,
+  locating takes too long, or the page is not served over HTTPS, a German
+  hint below the chips explains why.
+- **Reset:** "zurücksetzen" turns off radius and sorting and forgets the
+  location; the next tap asks again.
+
+The group is missing when the browser cannot locate at all or the site's
+[Permissions-Policy](?page=setup#security-headers) forbids it. The
+[embedded list](?page=embed) has no nearby filter.
+
+> **Privacy:** the location stays on the visitor's device. The browser
+> calculates the distances itself; the location is not sent to the server
+> or anyone else, not stored in the browser and not written to the URL
+> (only the period is). It is kept in the page's memory until the visitor
+> resets the filter or closes the page. Locating itself is done by the
+> browser and operating system, which may use their own location services;
+> that is outside openLitfass. A hint below the chips tells visitors this.
 
 ## The event list
 
