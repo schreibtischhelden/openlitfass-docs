@@ -71,7 +71,7 @@ To try changes against a real instance, mount it instead of
 
 ## Checks before pushing
 
-`scripts/check.sh` runs every check in Docker (no local Go needed) and is
+`scripts/check.sh` runs every check in Docker (no local Go or Node needed) and is
 exactly what CI runs: a green local run means a green CI run. It works from
 any directory, in Git Bash on Windows as well.
 
@@ -81,6 +81,7 @@ scripts/check.sh fmt          # gofmt
 scripts/check.sh vet          # go vet
 scripts/check.sh lint         # golangci-lint, configured in .golangci.yml
 scripts/check.sh test         # go test -race
+scripts/check.sh js           # front-end unit tests, node --test
 scripts/check.sh smoke        # build-site against example-instance/
 scripts/check.sh vuln         # govulncheck
 
@@ -93,8 +94,9 @@ scripts/check.sh fuzz         # every fuzz target for 30 seconds, see Fuzzing
 `workflows`, `image`, `pushed` and `fuzz` are not part of the default run.
 `pushed` scans the image named in `CHECK_IMAGE`, for example
 `CHECK_IMAGE=ghcr.io/schreibtischhelden/openlitfass:latest scripts/check.sh pushed`. The Go version
-follows `backend/go.mod`; the other tool versions are pinned at the top of
-the script.
+follows `backend/go.mod`; golangci-lint and govulncheck are pinned at the
+top of the script, the other tool images (actionlint, zizmor, Trivy, Node)
+by digest in `scripts/check-tools/Dockerfile`.
 
 `.golangci.yml` enables, besides the standard linters, `gosec`, `bodyclose`,
 `noctx`, `errorlint`, `revive`, `unconvert`, `gocritic`, `perfsprint` and
@@ -113,8 +115,26 @@ chmod +x .git/hooks/pre-push
 Go tests live next to the code (`*_test.go`); fixtures such as a real `.ics`
 export or a saved HTML page go into `testdata/`. Write tests in the
 arrange, act, assert pattern and cover new behaviour, including the error
-paths. There are no automated front-end tests; check front-end changes in
-the browser.
+paths.
+
+### Front-end tests
+
+Pure functions of the front end, without DOM access, live in a file of
+their own in `web/js/` (for example `distance.js` for the
+[nearby filter](?page=usage#nearby)) and have unit tests next to them in
+`<name>.test.js`. They run with Node's built-in test runner, with no npm
+packages and no `package.json`:
+
+```sh
+scripts/check.sh js                    # in Docker, as CI runs it
+node --test "web/js/*.test.js"         # with Node 22 or later installed
+```
+
+A file that is also loaded in the browser exports its functions for Node
+with `module.exports` and otherwise sets a `window.openLitfass…` global.
+`build-site` leaves `*.test.js` out of the published site. Everything that
+touches the page (rendering, events, the geolocation prompt) has no
+automated tests; check it in the browser against the dev server.
 
 ### Verified against real sources
 

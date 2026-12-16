@@ -45,7 +45,10 @@ address or a form elsewhere). Someone then adds it to the
 
 No. There are no cookies, no analytics and no third-party requests, except
 map tiles from OpenStreetMap after a click on "Karte anzeigen". Saved events
-and the light/dark choice stay in the visitor's browser.
+and the light/dark choice stay in the visitor's browser. The [nearby
+filter](?page=usage#nearby) asks for the location only when the visitor taps
+it; distances are calculated in the browser and the location is never sent
+or stored.
 
 ## Can the interface be in another language?
 
