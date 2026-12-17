@@ -54,6 +54,8 @@ public files of the built site, for example `https://weissens.ee/data/events.jso
 | `sources` | all contributing sources, the shown one first |
 | `aliases` | optional: earlier ids of events that a [fuzzy merge](?page=sources#differently-worded-titles) joined with this one; links to them lead here |
 | `ticketRequired`, `registrationRequired`, `familyFriendly`, `cancelled` | always set |
+| `postponed` | only present, as `true`, when the event was moved to another date ([Postponed events](?page=sources#postponed-events)); such an event is always also `cancelled` |
+| `soldOut` | only present, as `true`, when the source reports the event as sold out ([Sold-out events](?page=sources#sold-out-events)) |
 | `place` | optional place reference from the source |
 | `imported` | only present, as `true`, on events taken over from another instance ([openLitfass instances](?page=source-types#openlitfass-instances)) that no other source of this instance reports |
 

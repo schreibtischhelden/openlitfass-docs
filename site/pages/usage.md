@@ -102,7 +102,11 @@ Events are listed by day; the day headings stick below the toolbar.
   and the status is refreshed every minute.
 - **Cancelled events** stay in the list, marked "Abgesagt" with a
   struck-through title, so that nobody turns up in vain. See
-  [Cancelled events](?page=sources#cancelled-events).
+  [Cancelled events](?page=sources#cancelled-events). Postponed events are
+  marked "Verschoben" in the same way.
+- **Sold-out events** stay in the list with the label "Ausverkauft"; the
+  detail view says that no places are left
+  ([Sold-out events](?page=sources#sold-out-events)).
 
 ## Search
 
