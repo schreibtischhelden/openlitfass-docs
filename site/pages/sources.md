@@ -84,7 +84,7 @@ A complete iCalendar source needs only a few lines:
 | `ignoreTdm` | `false` | skip the TDM reservation check, only with the publisher's permission ([Other opt-out signals](#other-opt-out-signals)) |
 | `ignoreNoindex` | `false` | skip the noindex/noarchive check, only with the publisher's permission ([Other opt-out signals](#other-opt-out-signals)) |
 | `permission` | – | free-text note on why the source may be used (licence, or who allowed what and when); not read by openLitfass ([Recording permission](#recording-permission)) |
-| `authEnv` | – | name of the environment variable (`OL_AUTH_…`) with the credentials the publisher granted; never the credentials themselves ([Sources with credentials](#sources-with-credentials)) |
+| `authEnv` | – | name of the environment variable (`OL_AUTH_…`) with the credentials the publisher granted, https URLs only; never the credentials themselves ([Sources with credentials](#sources-with-credentials)) |
 | `status` | written by the pipeline | [Health status](#health-status); do not edit |
 
 Type-specific fields (`itemsPath`, `nextPath`, `itemSelector`, `extract`,
