@@ -52,9 +52,12 @@ addresses.
   Graph tags and a schema.org `Event` as JSON-LD. Its `eventStatus` is
   `EventScheduled`, `EventCancelled` or, for a
   [postponed event](?page=sources#postponed-events), `EventPostponed`.
-  `offers` carries the price and, for a
-  [sold-out event](?page=sources#sold-out-events), `availability`
-  `https://schema.org/SoldOut` (also without a price). If the event has an [image](?page=sources#event-images),
+  `offers` has one `Offer` per known price: a price without a kind stays one
+  unnamed `Offer`, advance and door prices become `Offer`s named
+  "Vorverkauf" and "Abendkasse". For a
+  [sold-out event](?page=sources#sold-out-events), every `Offer` has the
+  `availability` `https://schema.org/SoldOut`; without a price, it gets one
+  `Offer` for that alone. If the event has an [image](?page=sources#event-images),
   `og:image`, `twitter:image` (with `summary_large_image`) and the JSON-LD
   point to it at the source; the image is never copied. Its share button shares this address, so messengers show a
   preview.

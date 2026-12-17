@@ -157,6 +157,8 @@ over without conversion.
 | `amountRegex` | extract the amount from free text at `amountPath` |
 | `freePath` | path to an explicit Boolean; takes precedence |
 | `unknownIfMissing` | `true`: a missing amount means "price unknown" instead of free |
+| `advancePath`, `advanceRegex` | advance-sale price (Vorverkauf), like `amountPath`/`amountRegex` |
+| `doorPath`, `doorRegex` | box-office price (Abendkasse), like `amountPath`/`amountRegex` |
 
 Free text, for example "Eintritt frei" or "12,50 €":
 
@@ -171,6 +173,37 @@ Free text, for example "Eintritt frei" or "12,50 €":
 "frei" counts as free; no match counts as missing. Use `unknownIfMissing` for
 sources that leave the price out when they do not know it; otherwise those
 events would show as free.
+
+### Advance and door prices
+
+`amountPath` is a price without a kind; the calendar shows it as "12 €".
+When a source says which price it gives, map the advance-sale and
+box-office prices instead. The calendar then shows "VVK 11,34 € · AK 15 €",
+or only the one that is known:
+
+```json
+"price": {
+  "advancePath": "vvk",
+  "advanceRegex": "(\\d+(?:[.,]\\d+)?)",
+  "doorPath": "ak",
+  "doorRegex": "(\\d+(?:[.,]\\d+)?)",
+  "unknownIfMissing": true
+}
+```
+
+- An event has either the price without a kind or advance and door prices.
+  If a mapping sets `amountPath` next to `advancePath` or `doorPath`, only
+  the advance and door prices are used, and every run logs a warning for
+  the source.
+- A price of `0` next to a price above `0` means "not given", not free:
+  some pages show "Abendkasse 0,00 €" when there is only an advance sale.
+  The event is free only when every price found is `0`, or `freePath` says
+  so.
+- Without a regex, a value that is not a number (such as "Ausverkauft")
+  counts as missing. With a regex, an extracted text that is not a number
+  ("frei") counts as `0`.
+- `unknownIfMissing` and `freePath` work as for `amountPath`. If `freePath`
+  is `false` and no price is found, the price is unknown.
 
 ## Attributes
 
