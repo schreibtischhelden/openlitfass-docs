@@ -321,8 +321,9 @@ of its places, `data/places.json`. No mapping is needed.
   cancelled and removed events follow the other instance. Thanks to the
   [HTTP cache](?page=sources#http-cache), an unchanged file costs one
   short request.
-- **Events only.** Title, description, categories, attributes, price,
-  location and link are taken over; the other instance's place references
+- **Events only.** Title, description, categories, attributes, price
+  (including advance and door prices; openLitfass before v0.14.0 shows
+  those events without a price), location and link are taken over; the other instance's place references
   are not, because they point into its `places.json`. The event is matched
   to a place of this instance by its match terms, or set `place`
   ([Linking events to places](?page=sources#linking-events-to-places)).
