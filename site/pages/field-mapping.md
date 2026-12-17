@@ -88,7 +88,7 @@ date.
 | `start`, `end` | timestamps with `format` (recommended) |
 | `date`, `startTime`, `endTime` | alternatively the parts, already as `YYYY-MM-DD` and `HH:MM` |
 | `price` | [price object](#price) |
-| `ticketRequired`, `registrationRequired`, `familyFriendly`, `cancelled` | [attribute rules](#attributes) |
+| `ticketRequired`, `registrationRequired`, `familyFriendly`, `cancelled`, `postponed`, `soldOut` | [attribute rules](#attributes) |
 
 **Text is always cleaned:** HTML tags are removed, entities decoded
 (`&#8211;` → `–`), soft hyphens and zero-width characters removed and
@@ -174,18 +174,28 @@ events would show as free.
 
 ## Attributes
 
-`ticketRequired`, `registrationRequired`, `familyFriendly` and `cancelled`
-read the value at `path` as a Boolean. With `equals`, they are true when the
-value matches one of the texts instead (case-insensitive, separated by `|`):
+`ticketRequired`, `registrationRequired`, `familyFriendly`, `cancelled`,
+`postponed` and `soldOut` read the value at `path` as a Boolean. With
+`equals`, they are true when the value matches one of the texts instead
+(case-insensitive, separated by `|`):
 
 ```json
 "cancelled": { "path": "status", "equals": "cancelled|canceled" },
+"postponed": { "path": "status", "equals": "verschoben" },
+"soldOut": { "path": "status", "equals": "ausverkauft" },
 "registrationRequired": { "path": "meta.anmeldung" }
 ```
 
-If `path` is missing or does not resolve, the attribute is `false`.
-Cancellations are also detected from markers in the title, see
-[Cancelled events](?page=sources#cancelled-events).
+Several rules may read the same value. For an HTML source, a status in an
+attribute of the item itself is extracted without a selector, for example
+`"status": { "attr": "data-status" }` for `<li class="card-event"
+data-status="ausverkauft">`.
+
+If `path` is missing or does not resolve, the attribute is `false`. A
+postponed event is always also cancelled. Cancellations and postponements
+are also detected from markers in the title, see
+[Cancelled events](?page=sources#cancelled-events); a sold-out event is
+only detected by its rule.
 
 ## Testing a mapping
 

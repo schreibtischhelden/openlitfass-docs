@@ -35,7 +35,7 @@ ending in `.example.json` are not read.
 | `image` | optional `https` URL of an image at its source; it is linked, not copied ([Event images](?page=sources#event-images)) |
 | `location` | `{ "name": …, "address": … }` |
 | `price` | `{ "free": true }`, `{ "free": false, "amount": 8 }`; **if omitted, the event is free**; `{ "free": false }` alone means unknown |
-| `ticketRequired`, `registrationRequired`, `familyFriendly`, `cancelled` | optional, default `false` |
+| `ticketRequired`, `registrationRequired`, `familyFriendly`, `cancelled`, `postponed`, `soldOut` | optional, default `false`; `postponed` also marks the event as cancelled |
 | `place` | `id` or ref of a place in `places.json` ([Places](?page=places)) |
 | `repeat` | for recurring events, see below |
 

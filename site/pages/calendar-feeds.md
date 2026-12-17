@@ -60,6 +60,10 @@ interval instead.
   source wins the merge.
 - **Cancelled events** stay in the feed with `STATUS:CANCELLED` and
   "Abgesagt: " in front of the title, so subscribers see the cancellation.
+  A [postponed event](?page=sources#postponed-events) gets "Verschoben: "
+  instead.
+- **Sold-out events** have no iCalendar status; their description starts
+  with "Ausverkauft." ([Sold-out events](?page=sources#sold-out-events)).
 - **Time zone:** times use the instance's `timezone` (`TZID`). The feed
   contains a matching `VTIMEZONE`, built from the actual changes between
   standard and summer time. All-day events are dates without a time.
@@ -82,6 +86,7 @@ the app they stay separate events; in a feed they become one entry:
   spans the days.
 - A cancelled day is not part of a series. It appears on its own, as a
   cancelled event.
+- Sold-out days and days with tickets left form separate series.
 - The series takes its description and link from its first day. Its UID is
   `serie-<hash>@<host>` and stays the same as days pass.
 

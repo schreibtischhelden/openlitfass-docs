@@ -249,9 +249,36 @@ out. A cancellation is detected from:
 
 The title is never changed; only the flag is derived from it. A marker needs a
 separator, brackets or capital letters at the start, so "Abgesagt – ein
-Theaterstück" stays an ordinary title. A postponed event counts as cancelled
-on its original date. Notes such as "ausverkauft" (sold out) or
-"Zusatztermin" (additional date) are deliberately ignored.
+Theaterstück" stays an ordinary title. Notes in the title such as
+"ausverkauft" (sold out) or "Zusatztermin" (additional date) are
+deliberately ignored.
+
+## Postponed events
+
+A postponed event counts as cancelled on its original date: it is published
+with `"cancelled": true` and, in addition, `"postponed": true`. Everything
+that only knows "cancelled" (filters, the `STATUS:CANCELLED` of calendar
+feeds, older instances that import events) treats it as before. The app
+and the static pages say "Verschoben" (postponed) instead of "Abgesagt",
+calendar feeds put "Verschoben: " in front of the title, and the JSON-LD
+status is `EventPostponed`. The new date, if known, is usually a separate
+event at the source.
+
+A postponement is detected from the mapping rule `postponed` (for example
+`{"path": "status", "equals": "verschoben"}`), `"postponed": true` in the
+inbox, or a title marker with "verschoben" or "postponed" (`… [VERSCHOBEN!]`,
+`Postponed: …`). Before v0.14.0, such title markers only marked the event as
+cancelled.
+
+## Sold-out events
+
+A sold-out event takes place and stays listed, marked "Ausverkauft". It is
+detected only from the mapping rule `soldOut`, for example
+`{"path": "status", "equals": "ausverkauft"}`, or `"soldOut": true` in the
+inbox, never from the title. It is published with `"soldOut": true`; static
+pages give the JSON-LD `offers.availability` `https://schema.org/SoldOut`,
+and calendar feeds start the description with "Ausverkauft.". A cancelled
+event is shown as cancelled, not as sold out.
 
 ## Event images
 

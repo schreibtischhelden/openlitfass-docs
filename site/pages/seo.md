@@ -49,8 +49,12 @@ addresses.
 
 - **`termine/index.html`:** all upcoming events, grouped by day.
 - **`termine/<id>.html`:** one page per event with title, description, Open
-  Graph tags and a schema.org `Event` as JSON-LD, including the cancelled
-  status. If the event has an [image](?page=sources#event-images),
+  Graph tags and a schema.org `Event` as JSON-LD. Its `eventStatus` is
+  `EventScheduled`, `EventCancelled` or, for a
+  [postponed event](?page=sources#postponed-events), `EventPostponed`.
+  `offers` carries the price and, for a
+  [sold-out event](?page=sources#sold-out-events), `availability`
+  `https://schema.org/SoldOut` (also without a price). If the event has an [image](?page=sources#event-images),
   `og:image`, `twitter:image` (with `summary_large_image`) and the JSON-LD
   point to it at the source; the image is never copied. Its share button shares this address, so messengers show a
   preview.
